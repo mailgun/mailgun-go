@@ -44,6 +44,18 @@ func TestUnmarshalRFC2822Time(t *testing.T) {
 			s:       `{"created_at":"foobar"}`,
 			wantErr: true,
 		},
+		{
+			name:    "null",
+			s:       `{"created_at":null}`,
+			wantErr: false,
+			want:    Req{CreatedAt: RFC2822Time{}},
+		},
+		{
+			name:    "empty",
+			s:       `{"created_at":""}`,
+			wantErr: false,
+			want:    Req{CreatedAt: RFC2822Time{}},
+		},
 	}
 
 	for _, tt := range tests {

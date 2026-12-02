@@ -46,9 +46,17 @@ func (t RFC2822Time) MarshalJSON() ([]byte, error) {
 }
 
 func (t *RFC2822Time) UnmarshalJSON(s []byte) error {
+	if string(s) == "null" {
+		return nil
+	}
+
 	q, err := strconv.Unquote(string(s))
 	if err != nil {
 		return err
+	}
+
+	if q == "" {
+		return nil
 	}
 
 	parsed, err := NewRFC2822Time(q)
