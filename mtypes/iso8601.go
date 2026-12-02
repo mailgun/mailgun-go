@@ -28,6 +28,10 @@ func (t ISO8601Time) MarshalJSON() ([]byte, error) {
 }
 
 func (t *ISO8601Time) UnmarshalJSON(s []byte) error {
+	if string(s) == "null" {
+		return nil
+	}
+
 	q, err := strconv.Unquote(string(s))
 	if err != nil {
 		return err
