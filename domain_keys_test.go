@@ -44,6 +44,16 @@ func TestCreateDomainKey(t *testing.T) {
 	require.Equal(t, testDomain, domainKey.SigningDomain)
 }
 
+func TestCreateDomainKeyNilOptions(t *testing.T) {
+	mg := mailgun.NewMailgun(testKey)
+	err := mg.SetAPIBase(server.URL())
+	require.NoError(t, err)
+
+	domainKey, err := mg.CreateDomainKey(context.Background(), testDomain, testDkimSelector, nil)
+	require.NoError(t, err)
+	require.Equal(t, testDomain, domainKey.SigningDomain)
+}
+
 func TestDeleteDomainKey(t *testing.T) {
 	mg := mailgun.NewMailgun(testKey)
 	err := mg.SetAPIBase(server.URL())

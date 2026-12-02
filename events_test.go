@@ -62,6 +62,25 @@ func TestEventIteratorGetNext(t *testing.T) {
 	require.True(t, len(lastPage) != 0)
 }
 
+func TestPollEventsNilOptions(t *testing.T) {
+	mg := mailgun.NewMailgun(testKey)
+	err := mg.SetAPIBase(server.URL())
+	require.NoError(t, err)
+
+	t.Run("nil", func(t *testing.T) {
+		poller := mg.PollEvents(testDomain, nil)
+		require.NotNil(t, poller)
+	})
+
+	t.Run("does not mutate caller", func(t *testing.T) {
+		opts := mailgun.ListEventOptions{Limit: 5}
+		before := opts
+		poller := mg.PollEvents(testDomain, &opts)
+		require.NotNil(t, poller)
+		assert.Equal(t, before, opts)
+	})
+}
+
 func TestEventPoller(t *testing.T) {
 	mg := mailgun.NewMailgun(testKey)
 	err := mg.SetAPIBase(server.URL())

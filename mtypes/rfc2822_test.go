@@ -44,6 +44,14 @@ func TestUnmarshalRFC2822Time(t *testing.T) {
 			s:       `{"created_at":"foobar"}`,
 			wantErr: true,
 		},
+		{
+			name: "null",
+			s:    `{"created_at":null}`,
+		},
+		{
+			name: "empty",
+			s:    `{"created_at":""}`,
+		},
 	}
 
 	for _, tt := range tests {
