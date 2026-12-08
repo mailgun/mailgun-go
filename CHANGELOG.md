@@ -5,6 +5,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Changes
+### [5.20.1] - 2026-12-08
+#### Changed
+* Bump peter-evans/create-pull-request from 8.1.1 to 8.1.2 in the github-actions group by @dependabot[bot] in https://github.com/mailgun/mailgun-go/pull/518
+* Bump peter-evans/create-pull-request from 8.1.2 to 8.1.3 in the github-actions group by @dependabot[bot] in https://github.com/mailgun/mailgun-go/pull/520
+* fix(mtypes): accept JSON null and empty string in timestamp unmarshaling by @tonycoder-hub in https://github.com/mailgun/mailgun-go/pull/530
+* Add TODOs by @vtopc in https://github.com/mailgun/mailgun-go/pull/531
+
+**Full Changelog**: https://github.com/mailgun/mailgun-go/compare/v5.20.0...v5.20.1
+
 ### [5.20.0] - 2026-11-11
 #### Changed
 * Support AU region by @vtopc in https://github.com/mailgun/mailgun-go/pull/516
