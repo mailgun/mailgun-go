@@ -12,9 +12,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * fix(mtypes): accept JSON null and empty string in timestamp unmarshaling by @tonycoder-hub in https://github.com/mailgun/mailgun-go/pull/530
 * Add TODOs by @vtopc in https://github.com/mailgun/mailgun-go/pull/531
 
-## New Contributors
-* @tonycoder-hub made their first contribution in https://github.com/mailgun/mailgun-go/pull/530
-
 **Full Changelog**: https://github.com/mailgun/mailgun-go/compare/v5.20.0...v5.20.1
 
 ### [5.20.0] - 2026-11-11
