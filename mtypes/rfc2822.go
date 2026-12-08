@@ -46,6 +46,8 @@ func (t RFC2822Time) MarshalJSON() ([]byte, error) {
 }
 
 func (t *RFC2822Time) UnmarshalJSON(s []byte) error {
+	// NOTE(vtopc): this is a workaround for cases when RFC2822Time is used instead of *RFC2822Time.
+	// TODO(v6): remove this when we switch optional fields to *RFC2822Time.
 	if string(s) == "null" {
 		return nil
 	}
@@ -55,6 +57,7 @@ func (t *RFC2822Time) UnmarshalJSON(s []byte) error {
 		return err
 	}
 
+	// TODO(vtopc): investigate why API is sending this.
 	if q == "" {
 		return nil
 	}
