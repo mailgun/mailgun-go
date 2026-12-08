@@ -28,6 +28,8 @@ func (t ISO8601Time) MarshalJSON() ([]byte, error) {
 }
 
 func (t *ISO8601Time) UnmarshalJSON(s []byte) error {
+	// NOTE(vtopc): this is a workaround for cases when ISO8601Time is used instead of *ISO8601Time.
+	// TODO(v6): remove this when we switch optional fields to *ISO8601Time.
 	if string(s) == "null" {
 		return nil
 	}
@@ -37,6 +39,7 @@ func (t *ISO8601Time) UnmarshalJSON(s []byte) error {
 		return err
 	}
 
+	// TODO(vtopc): investigate why API is sending this.
 	if q == "" {
 		return nil
 	}
