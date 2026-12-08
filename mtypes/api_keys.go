@@ -34,7 +34,7 @@ type APIKey struct {
 	Requestor      string      `json:"requestor"`
 	UserName       string      `json:"user_name"`
 	IsDisabled     bool        `json:"is_disabled"`
-	ExpiresAt      ISO8601Time `json:"expires_at"`
+	ExpiresAt      ISO8601Time `json:"expires_at"` // TODO(v6): make it a pointer
 	Secret         string      `json:"secret"`
 	DisabledReason string      `json:"disabled_reason"`
 }

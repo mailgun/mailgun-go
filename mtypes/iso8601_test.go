@@ -27,6 +27,12 @@ func TestUnmarshalISO8601Time(t *testing.T) {
 			want:    Req{CreatedAt: ISO8601Time{time.Date(2011, 10, 13, 18, 2, 0, 0, time.UTC)}},
 			wantErr: nil,
 		},
+		{
+			name:    "null",
+			s:       `{"created_at":null}`,
+			want:    Req{CreatedAt: ISO8601Time{}},
+			wantErr: nil,
+		},
 	}
 
 	for _, tt := range tests {
