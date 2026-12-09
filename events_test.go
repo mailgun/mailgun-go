@@ -113,6 +113,16 @@ func TestEventPoller(t *testing.T) {
 	assert.Equal(t, "user@"+testDomain, accepted.Recipient)
 }
 
+func TestPollEventsOptions(t *testing.T) {
+	mg := mailgun.NewMailgun(testKey)
+
+	require.NotNil(t, mg.PollEvents(testDomain, nil))
+
+	opts := &mailgun.ListEventOptions{Limit: 10}
+	require.NotNil(t, mg.PollEvents(testDomain, opts))
+	assert.Equal(t, mailgun.ListEventOptions{Limit: 10}, *opts)
+}
+
 func ExampleMailgun_ListEvents() {
 	mg := mailgun.NewMailgun("MAILGUN_API_KEY")
 	_ = mg.SetAPIBase(server.URL())

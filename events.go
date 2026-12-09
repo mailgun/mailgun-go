@@ -201,22 +201,28 @@ type EventPoller struct {
 //	}
 func (mg *Client) PollEvents(domain string, opts *ListEventOptions) *EventPoller {
 	now := time.Now()
+	// Work on a copy: opts may be nil, and the caller's struct must not change
+	var o ListEventOptions
+	if opts != nil {
+		o = *opts
+	}
+
 	// ForceAscending must be set
-	opts.ForceAscending = true
+	o.ForceAscending = true
 
 	// Default begin time is 30 minutes ago
-	if opts.Begin.IsZero() {
-		opts.Begin = now.Add(time.Minute * -30)
+	if o.Begin.IsZero() {
+		o.Begin = now.Add(time.Minute * -30)
 	}
 
 	// Set a 15 second poll interval if none set
-	if opts.PollInterval.Nanoseconds() == 0 {
-		opts.PollInterval = time.Duration(time.Second * 15)
+	if o.PollInterval.Nanoseconds() == 0 {
+		o.PollInterval = time.Duration(time.Second * 15)
 	}
 
 	return &EventPoller{
-		it:   mg.ListEvents(domain, opts),
-		opts: *opts,
+		it:   mg.ListEvents(domain, &o),
+		opts: o,
 		mg:   mg,
 	}
 }
