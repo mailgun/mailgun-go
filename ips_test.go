@@ -18,7 +18,7 @@ func TestListIPs(t *testing.T) {
 	ctx := context.Background()
 	list, err := mg.ListIPs(ctx, false, false)
 	require.NoError(t, err)
-	require.Len(t, list, 2)
+	require.Len(t, list, 3)
 
 	ip, err := mg.GetIP(ctx, list[0].IP)
 	require.NoError(t, err)
@@ -26,6 +26,7 @@ func TestListIPs(t *testing.T) {
 	assert.Equal(t, list[0].IP, ip.IP)
 	assert.True(t, list[0].IsOnWarmup)
 	assert.False(t, list[1].IsOnWarmup)
+	assert.False(t, list[2].IsOnWarmup)
 	assert.Equal(t, "luna.mailgun.net", ip.RDNS)
 }
 
