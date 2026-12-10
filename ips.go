@@ -26,7 +26,7 @@ func (mg *Client) ListIPs(ctx context.Context, dedicated, enabled bool) ([]mtype
 	for _, ip := range resp.Items {
 		assignableToPools := slices.Index(resp.AssignableToPools, ip) != -1
 		detailsIndex := slices.IndexFunc(resp.Details, func(d mtypes.IPAddressListResponseDetail) bool { return d.IP == ip })
-		isOnWarmup := resp.Details[detailsIndex].IsOnWarmup
+		isOnWarmup := detailsIndex != -1 && resp.Details[detailsIndex].IsOnWarmup
 		ipState := mtypes.IPAddress{IP: ip, AssignableToPools: assignableToPools, IsOnWarmup: isOnWarmup}
 		result = append(result, ipState)
 	}
