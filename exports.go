@@ -73,12 +73,11 @@ func (mg *Client) GetExportLink(ctx context.Context, id string) (string, error) 
 		return errors.New("redirect")
 	}
 
-	r.addHeader("User-Agent", UserAgent)
-
 	req, err := r.NewStdRequest(ctx, http.MethodGet, nil)
 	if err != nil {
 		return "", err
 	}
+	req.SetBasicAuth(basicAuthUser, mg.APIKey())
 
 	for header, value := range mg.c.overrideHeaders {
 		if header == "Host" {
@@ -87,7 +86,6 @@ func (mg *Client) GetExportLink(ctx context.Context, id string) (string, error) 
 		}
 		req.Header.Set(header, value)
 	}
-	req.SetBasicAuth(basicAuthUser, mg.APIKey())
 	req.Header.Set("User-Agent", UserAgent)
 
 	if Debug {

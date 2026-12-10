@@ -22,7 +22,7 @@ var invalidURL = regexp.MustCompile(`/v\d+.*`)
 
 type httpClient struct {
 	apiKey string
-	// Can't override the Authorization and User-Agent headers.
+	// Can't override the User-Agent header.
 	overrideHeaders map[string]string
 	client          *http.Client
 }
@@ -315,6 +315,8 @@ func (c *httpClient) do(ctx context.Context, r *httpRequest, method string, payl
 		return nil, err
 	}
 
+	req.SetBasicAuth(basicAuthUser, c.apiKey)
+
 	for header, value := range c.overrideHeaders {
 		if header == "Host" {
 			req.Host = value
@@ -322,8 +324,6 @@ func (c *httpClient) do(ctx context.Context, r *httpRequest, method string, payl
 		}
 		req.Header.Set(header, value)
 	}
-
-	req.SetBasicAuth(basicAuthUser, c.apiKey)
 	req.Header.Set("User-Agent", UserAgent)
 
 	if Debug {
