@@ -410,6 +410,7 @@ func (mg *Client) SetAPIBase(address string) error {
 
 // AddOverrideHeader allows the user to specify additional headers that will be included in all HTTP requests
 // This is mostly useful for testing the Mailgun API hosted at a different endpoint.
+// Can't override the Authorization and User-Agent headers.
 func (mg *Client) AddOverrideHeader(k, v string) {
 	if mg.c.overrideHeaders == nil {
 		mg.c.overrideHeaders = make(map[string]string)

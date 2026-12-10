@@ -19,7 +19,8 @@ import (
 var invalidURL = regexp.MustCompile(`/v\d+.*`)
 
 type httpClient struct {
-	apiKey          string
+	apiKey string
+	// Can't override the Authorization and User-Agent headers.
 	overrideHeaders map[string]string
 	client          *http.Client
 }
