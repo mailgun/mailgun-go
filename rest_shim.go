@@ -1,5 +1,7 @@
 package mailgun
 
+// TODO(vtopc): merge file with http.go (http_client.go).
+
 import (
 	"context"
 	"net/http"
