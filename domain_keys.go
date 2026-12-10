@@ -176,12 +176,14 @@ func (mg *Client) CreateDomainKey(ctx context.Context, domain, dkimSelector stri
 	payload.addValue("signing_domain", domain)
 	payload.addValue("selector", dkimSelector)
 
-	if opts.Bits != 0 {
-		payload.addValue("bits", strconv.Itoa(opts.Bits))
-	}
+	if opts != nil {
+		if opts.Bits != 0 {
+			payload.addValue("bits", strconv.Itoa(opts.Bits))
+		}
 
-	if opts.PEM != "" {
-		payload.addValue("pem", opts.PEM)
+		if opts.PEM != "" {
+			payload.addValue("pem", opts.PEM)
+		}
 	}
 
 	var resp mtypes.DomainKey
