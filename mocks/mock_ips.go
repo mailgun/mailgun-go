@@ -20,9 +20,10 @@ func (ms *Server) addIPRoutes(r chi.Router) {
 }
 
 func (ms *Server) listIPS(w http.ResponseWriter, _ *http.Request) {
+	// 192.168.1.2 has no details entry: ListIPs must not panic on it.
 	toJSON(w, mtypes.IPAddressListResponse{
-		TotalCount:        2,
-		Items:             []string{"172.0.0.1", "192.168.1.1"},
+		TotalCount:        3,
+		Items:             []string{"172.0.0.1", "192.168.1.1", "192.168.1.2"},
 		AssignableToPools: []string{"172.0.0.1", "192.168.1.1"},
 		Details: []mtypes.IPAddressListResponseDetail{
 			{IP: "172.0.0.1", IsOnWarmup: true},
