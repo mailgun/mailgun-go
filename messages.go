@@ -709,6 +709,7 @@ func (mg *Client) Send(ctx context.Context, m Message) (mtypes.SendMessageRespon
 		return response, err
 	}
 
+	// TODO(vtopc): remove this check or move into httpClient.do()
 	if mg.APIKey() == "" {
 		err := errors.New("you must provide a valid api-key before calling Send()")
 		return response, err
