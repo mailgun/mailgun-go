@@ -81,6 +81,13 @@ func (mg *Client) GetExportLink(ctx context.Context, id string) (string, error) 
 	}
 
 	req.SetBasicAuth(basicAuthUser, mg.APIKey())
+	for header, value := range mg.c.overrideHeaders {
+		if header == "Host" {
+			req.Host = value
+			continue
+		}
+		req.Header.Set(header, value)
+	}
 
 	if Debug {
 		fmt.Println(curlString(req, nil))
