@@ -1,5 +1,7 @@
 package mailgun
 
+// TODO(vtopc): split into multiple files: http_client.go, http_request.go, http_response.go.
+
 import (
 	"bytes"
 	"context"
