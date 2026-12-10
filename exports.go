@@ -2,6 +2,7 @@ package mailgun
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -9,6 +10,10 @@ import (
 )
 
 // CreateExport creates an export based on the URL given
+//
+// Deprecated: no longer supported by the Mailgun API (https://documentation.mailgun.com/docs/mailgun).
+//
+// TODO(v6): Remove.
 func (mg *Client) CreateExport(ctx context.Context, url string) error {
 	r := newHTTPRequest(generateApiUrl(mg, 3, exportsEndpoint))
 
@@ -19,6 +24,10 @@ func (mg *Client) CreateExport(ctx context.Context, url string) error {
 }
 
 // ListExports lists all exports created within the past 24 hours
+//
+// Deprecated: no longer supported by the Mailgun API (https://documentation.mailgun.com/docs/mailgun).
+//
+// TODO(v6): Remove.
 func (mg *Client) ListExports(ctx context.Context, url string) ([]mtypes.Export, error) {
 	r := newHTTPRequest(generateApiUrl(mg, 3, exportsEndpoint))
 	if url != "" {
@@ -37,7 +46,11 @@ func (mg *Client) ListExports(ctx context.Context, url string) ([]mtypes.Export,
 	return result, nil
 }
 
-// GetExport gets an export by id
+// GetExport gets an export by id.
+//
+// Deprecated: no longer supported by the Mailgun API (https://documentation.mailgun.com/docs/mailgun).
+//
+// TODO(v6): Remove.
 func (mg *Client) GetExport(ctx context.Context, id string) (mtypes.Export, error) {
 	r := newHTTPRequest(generateApiUrl(mg, 3, exportsEndpoint) + "/" + id)
 	var resp mtypes.Export
@@ -45,30 +58,53 @@ func (mg *Client) GetExport(ctx context.Context, id string) (mtypes.Export, erro
 	return resp, err
 }
 
-// Download an export by ID. This will respond with a '302 Moved'
+// GetExportLink download an export by ID. This will respond with a '302 Moved'
 // with the Location header of temporary S3 URL if it is available.
+//
+// Deprecated: no longer supported by the Mailgun API (https://documentation.mailgun.com/docs/mailgun).
+//
+// TODO(v6): Remove.
 func (mg *Client) GetExportLink(ctx context.Context, id string) (string, error) {
 	r := newHTTPRequest(generateApiUrl(mg, 3, exportsEndpoint) + "/" + id + "/download_url")
 	c := mg.HTTPClient()
 
-	// Ensure the client doesn't follow the redirect
+	// Ensure the client doesn't attempt to retry
 	c.CheckRedirect = func(_ *http.Request, _ []*http.Request) error {
-		return http.ErrUseLastResponse
+		return errors.New("redirect")
 	}
 
-	resp, err := mg.c.do(ctx, r, http.MethodGet, nil)
+	r.addHeader("User-Agent", UserAgent)
+
+	req, err := r.NewStdRequest(ctx, http.MethodGet, nil)
 	if err != nil {
 		return "", err
 	}
 
-	if resp.Code != http.StatusFound {
-		return "", fmt.Errorf("expected a 302 response, API returned a '%d' instead", resp.Code)
+	req.SetBasicAuth(basicAuthUser, mg.APIKey())
+
+	if Debug {
+		fmt.Println(curlString(req, nil))
 	}
 
-	location, err := resolveLocation(r.URL, resp.Header.Get("Location"))
+	resp, err := c.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("while parsing 302 redirect url: %w", err)
+		if resp != nil { // TODO(vtopc): not nil err and resp at the same time, is that possible at all?
+			defer resp.Body.Close()
+
+			if resp.StatusCode == http.StatusFound {
+				url, err := resp.Location()
+				if err != nil {
+					return "", fmt.Errorf("while parsing 302 redirect url: %s", err)
+				}
+
+				return url.String(), nil
+			}
+		}
+
+		return "", err
 	}
 
-	return location, nil
+	defer resp.Body.Close()
+
+	return "", fmt.Errorf("expected a 302 response, API returned a '%d' instead", resp.StatusCode)
 }

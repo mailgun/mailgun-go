@@ -409,21 +409,3 @@ func curlString(req *http.Request, p payload) string {
 
 	return strings.Join(parts, " ")
 }
-
-func resolveLocation(requestURL, location string) (string, error) {
-	if location == "" {
-		return "", http.ErrNoLocation
-	}
-
-	base, err := url.Parse(requestURL)
-	if err != nil {
-		return "", err
-	}
-
-	resolved, err := base.Parse(location)
-	if err != nil {
-		return "", err
-	}
-
-	return resolved.String(), nil
-}

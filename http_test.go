@@ -127,48 +127,6 @@ func TestHTTPClient_getResponseFromJSON(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, GetStatusFromErr(err))
 }
 
-func TestResolveLocation(t *testing.T) {
-	tests := map[string]struct {
-		requestURL string
-		location   string
-		want       string
-		wantErr    bool
-	}{
-		"absolute_location": {
-			requestURL: "https://api.mailgun.net/v3/exports/1/download_url",
-			location:   "https://s3.example.com/file.csv?sig=abc",
-			want:       "https://s3.example.com/file.csv?sig=abc",
-		},
-		"relative_location": {
-			requestURL: "https://api.mailgun.net/v3/exports/1/download_url",
-			location:   "/some/s3/url",
-			want:       "https://api.mailgun.net/some/s3/url",
-		},
-		"empty_location": {
-			requestURL: "https://api.mailgun.net/v3/exports/1/download_url",
-			wantErr:    true,
-		},
-		"invalid_location": {
-			requestURL: "https://api.mailgun.net/v3/exports/1/download_url",
-			location:   "://bad",
-			wantErr:    true,
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			got, err := resolveLocation(tt.requestURL, tt.location)
-			if tt.wantErr {
-				require.Error(t, err)
-				return
-			}
-
-			require.NoError(t, err)
-			assert.Equal(t, tt.want, got)
-		})
-	}
-}
-
 type countingTransport struct {
 	calls int
 }
