@@ -10,15 +10,13 @@ import (
 
 type ListsIterator struct {
 	mtypes.ListMailingListsResponse
-	mg  Mailgun
+	mg  *Client
 	err error
 }
 
 // ListMailingLists returns the specified set of mailing lists administered by your account.
 func (mg *Client) ListMailingLists(opts *ListOptions) *ListsIterator {
 	r := newHTTPRequest(generateApiUrl(mg, 3, listsEndpoint) + "/pages")
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	if opts != nil {
 		if opts.Limit != 0 {
 			r.addParameter("limit", strconv.Itoa(opts.Limit))
@@ -115,10 +113,8 @@ func (li *ListsIterator) Previous(ctx context.Context, items *[]mtypes.MailingLi
 func (li *ListsIterator) fetch(ctx context.Context, uri string) error {
 	li.Items = nil
 	r := newHTTPRequest(uri)
-	r.setClient(li.mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, li.mg.APIKey())
 
-	return getResponseFromJSON(ctx, r, &li.ListMailingListsResponse)
+	return li.mg.c.getResponseFromJSON(ctx, r, &li.ListMailingListsResponse)
 }
 
 // CreateMailingList creates a new mailing list under your Mailgun account.
@@ -131,8 +127,6 @@ func (li *ListsIterator) fetch(ctx context.Context, uri string) error {
 // https://documentation.mailgun.com/docs/mailgun/api-reference/send/mailgun/mailing-lists/post-v3-lists
 func (mg *Client) CreateMailingList(ctx context.Context, list mtypes.MailingList) (mtypes.MailingList, error) {
 	r := newHTTPRequest(generateApiUrl(mg, 3, listsEndpoint))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	p := newUrlEncodedPayload()
 	if list.Address != "" {
 		p.addValue("address", list.Address)
@@ -149,7 +143,7 @@ func (mg *Client) CreateMailingList(ctx context.Context, list mtypes.MailingList
 	if list.ReplyPreference != "" {
 		p.addValue("reply_preference", string(list.ReplyPreference))
 	}
-	response, err := makePostRequest(ctx, r, p)
+	response, err := mg.c.makePostRequest(ctx, r, p)
 	if err != nil {
 		return mtypes.MailingList{}, err
 	}
@@ -167,9 +161,7 @@ func (mg *Client) CreateMailingList(ctx context.Context, list mtypes.MailingList
 // Attempts to send e-mail to the list will fail subsequent to this call.
 func (mg *Client) DeleteMailingList(ctx context.Context, address string) error {
 	r := newHTTPRequest(generateApiUrl(mg, 3, listsEndpoint) + "/" + url.QueryEscape(address))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	_, err := makeDeleteRequest(ctx, r)
+	_, err := mg.c.makeDeleteRequest(ctx, r)
 	return err
 }
 
@@ -178,9 +170,7 @@ func (mg *Client) DeleteMailingList(ctx context.Context, address string) error {
 // TODO(v6): rename to GetMailingListByAddress to be more explicit.
 func (mg *Client) GetMailingList(ctx context.Context, address string) (mtypes.MailingList, error) {
 	r := newHTTPRequest(generateApiUrl(mg, 3, listsEndpoint) + "/" + url.QueryEscape(address))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	response, err := makeGetRequest(ctx, r)
+	response, err := mg.c.makeGetRequest(ctx, r)
 	if err != nil {
 		return mtypes.MailingList{}, err
 	}
@@ -199,8 +189,6 @@ func (mg *Client) GetMailingList(ctx context.Context, address string) (mtypes.Ma
 // Make sure you account for the change accordingly.
 func (mg *Client) UpdateMailingList(ctx context.Context, address string, list mtypes.MailingList) (mtypes.MailingList, error) {
 	r := newHTTPRequest(generateApiUrl(mg, 3, listsEndpoint) + "/" + url.QueryEscape(address))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	p := newUrlEncodedPayload()
 	if list.Address != "" {
 		p.addValue("address", list.Address)
@@ -218,7 +206,7 @@ func (mg *Client) UpdateMailingList(ctx context.Context, address string, list mt
 		p.addValue("reply_preference", string(list.ReplyPreference))
 	}
 	var l mtypes.MailingList
-	response, err := makePutRequest(ctx, r, p)
+	response, err := mg.c.makePutRequest(ctx, r, p)
 	if err != nil {
 		return l, err
 	}

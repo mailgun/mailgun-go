@@ -14,11 +14,12 @@ import (
 type ListMonitoredDomainsOptions = inboxready.GETV1InboxreadyDomainsParams
 
 type MonitoredDomainsIterator struct {
-	opts    ListMonitoredDomainsOptions
-	req     *httpRequest
-	resp    inboxready.InboxReadyGithubComMailgunInboxreadyAPIDomainListResponse
-	isFirst bool
-	err     error
+	opts       ListMonitoredDomainsOptions
+	req        *httpRequest
+	httpClient *httpClient
+	resp       inboxready.InboxReadyGithubComMailgunInboxreadyAPIDomainListResponse
+	isFirst    bool
+	err        error
 }
 
 func (mg *Client) ListMonitoredDomains(opts ListMonitoredDomainsOptions) (*MonitoredDomainsIterator, error) {
@@ -30,13 +31,12 @@ func (mg *Client) ListMonitoredDomains(opts ListMonitoredDomainsOptions) (*Monit
 
 	req := newHTTPRequest(generateApiUrl(mg, mtypes.InboxreadyDomainsVersion, mtypes.InboxreadyDomainsEndpoint))
 	req.addParameter("limit", strconv.Itoa(*opts.Limit))
-	req.setClient(mg.HTTPClient())
-	req.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	return &MonitoredDomainsIterator{
-		opts:    opts,
-		req:     req,
-		isFirst: true,
+		opts:       opts,
+		req:        req,
+		httpClient: mg.c,
+		isFirst:    true,
 	}, nil
 }
 
@@ -72,7 +72,7 @@ func (iter *MonitoredDomainsIterator) Next(ctx context.Context, resp []mtypes.Mo
 
 func (iter *MonitoredDomainsIterator) fetch(ctx context.Context,
 ) (*inboxready.InboxReadyGithubComMailgunInboxreadyAPIDomainListResponse, error) {
-	httpResp, err := makeGetRequest(ctx, iter.req)
+	httpResp, err := iter.httpClient.makeGetRequest(ctx, iter.req)
 	if err != nil {
 		return nil, err
 	}
@@ -91,14 +91,12 @@ func (iter *MonitoredDomainsIterator) fetch(ctx context.Context,
 func (mg *Client) AddDomainToMonitoring(ctx context.Context, opts mtypes.AddDomainToMonitoringOptions,
 ) (*mtypes.AddDomainToMonitoringResponse, error) {
 	req := newHTTPRequest(generateApiUrl(mg, mtypes.InboxreadyDomainsVersion, mtypes.InboxreadyDomainsEndpoint))
-	req.setBasicAuth(basicAuthUser, mg.APIKey())
-	req.setClient(mg.HTTPClient())
 
 	payload := newUrlEncodedPayload() // NOTE: this is according to docs, just not very RESTful
 	payload.addValue("domain", opts.Domain)
 
 	var resp mtypes.AddDomainToMonitoringResponse
-	if err := postResponseFromJSON(ctx, req, payload, &resp); err != nil {
+	if err := mg.c.postResponseFromJSON(ctx, req, payload, &resp); err != nil {
 		return nil, err
 	}
 
@@ -109,10 +107,8 @@ func (mg *Client) AddDomainToMonitoring(ctx context.Context, opts mtypes.AddDoma
 func (mg *Client) DeleteMonitoredDomain(ctx context.Context, opts mtypes.DeleteMonitoredDomainOptions,
 ) error {
 	req := newHTTPRequest(generateApiUrl(mg, mtypes.InboxreadyDomainsVersion, mtypes.InboxreadyDomainsEndpoint))
-	req.setBasicAuth(basicAuthUser, mg.APIKey())
-	req.setClient(mg.HTTPClient())
 	req.addParameter("domain", opts.Domain)
 
-	_, err := makeDeleteRequest(ctx, req)
+	_, err := mg.c.makeDeleteRequest(ctx, req)
 	return err
 }

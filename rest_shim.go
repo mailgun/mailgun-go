@@ -1,5 +1,7 @@
 package mailgun
 
+// TODO(vtopc): merge file with http.go (http_client.go).
+
 import (
 	"context"
 	"net/http"
@@ -26,90 +28,53 @@ func notGood(needle int, haystack []int) bool {
 var expected = []int{200, 202, 204}
 
 // doRequest performs a generic request, checking for a positive outcome.
-func doRequest(ctx context.Context, r *httpRequest, method string, p payload) (*httpResponse, error) {
-	r.addHeader("User-Agent", UserAgent)
-	rsp, err := r.do(ctx, method, p)
-	if (err == nil) && notGood(rsp.Code, expected) {
-		return rsp, newError(method, r.URL, expected, rsp)
+func (c *httpClient) doRequest(ctx context.Context, r *httpRequest, method string, p payload) (*httpResponse, error) {
+	response, err := c.do(ctx, r, method, p)
+	if (err == nil) && notGood(response.Code, expected) {
+		return response, newError(method, r.URL, expected, response)
 	}
-	return rsp, err
+	return response, err
+}
+
+func (c *httpClient) doResponseFromJSON(ctx context.Context, r *httpRequest, method string, p payload, v any) error {
+	response, err := c.doRequest(ctx, r, method, p)
+	if err != nil {
+		return err
+	}
+	return response.parseFromJSON(v)
 }
 
 // getResponseFromJSON shim performs a GET request, checking for a positive outcome.
-func getResponseFromJSON(ctx context.Context, r *httpRequest, v any) error {
-	r.addHeader("User-Agent", UserAgent)
-	response, err := r.makeGetRequest(ctx)
-	if err != nil {
-		return err
-	}
-	if notGood(response.Code, expected) {
-		return newError(http.MethodGet, r.URL, expected, response)
-	}
-	return response.parseFromJSON(v)
+func (c *httpClient) getResponseFromJSON(ctx context.Context, r *httpRequest, v any) error {
+	return c.doResponseFromJSON(ctx, r, http.MethodGet, nil, v)
 }
 
 // postResponseFromJSON shim performs a POST request, checking for a positive outcome.
-func postResponseFromJSON(ctx context.Context, r *httpRequest, p payload, v any) error {
-	r.addHeader("User-Agent", UserAgent)
-	response, err := r.makePostRequest(ctx, p)
-	if err != nil {
-		return err
-	}
-	if notGood(response.Code, expected) {
-		return newError(http.MethodPost, r.URL, expected, response)
-	}
-	return response.parseFromJSON(v)
+func (c *httpClient) postResponseFromJSON(ctx context.Context, r *httpRequest, p payload, v any) error {
+	return c.doResponseFromJSON(ctx, r, http.MethodPost, p, v)
 }
 
 // putResponseFromJSON shim performs a PUT request, checking for a positive outcome.
-func putResponseFromJSON(ctx context.Context, r *httpRequest, p payload, v any) error {
-	r.addHeader("User-Agent", UserAgent)
-	response, err := r.makePutRequest(ctx, p)
-	if err != nil {
-		return err
-	}
-	if notGood(response.Code, expected) {
-		return newError(http.MethodPut, r.URL, expected, response)
-	}
-	return response.parseFromJSON(v)
+func (c *httpClient) putResponseFromJSON(ctx context.Context, r *httpRequest, p payload, v any) error {
+	return c.doResponseFromJSON(ctx, r, http.MethodPut, p, v)
 }
 
 // makeGetRequest shim performs a GET request, checking for a positive outcome.
-func makeGetRequest(ctx context.Context, r *httpRequest) (*httpResponse, error) {
-	r.addHeader("User-Agent", UserAgent)
-	rsp, err := r.makeGetRequest(ctx)
-	if (err == nil) && notGood(rsp.Code, expected) {
-		return rsp, newError(http.MethodGet, r.URL, expected, rsp)
-	}
-	return rsp, err
+func (c *httpClient) makeGetRequest(ctx context.Context, r *httpRequest) (*httpResponse, error) {
+	return c.doRequest(ctx, r, http.MethodGet, nil)
 }
 
 // makePostRequest shim performs a POST request, checking for a positive outcome.
-func makePostRequest(ctx context.Context, r *httpRequest, p payload) (*httpResponse, error) {
-	r.addHeader("User-Agent", UserAgent)
-	rsp, err := r.makePostRequest(ctx, p)
-	if (err == nil) && notGood(rsp.Code, expected) {
-		return rsp, newError(http.MethodPost, r.URL, expected, rsp)
-	}
-	return rsp, err
+func (c *httpClient) makePostRequest(ctx context.Context, r *httpRequest, p payload) (*httpResponse, error) {
+	return c.doRequest(ctx, r, http.MethodPost, p)
 }
 
 // makePutRequest shim performs a PUT request, checking for a positive outcome.
-func makePutRequest(ctx context.Context, r *httpRequest, p payload) (*httpResponse, error) {
-	r.addHeader("User-Agent", UserAgent)
-	rsp, err := r.makePutRequest(ctx, p)
-	if (err == nil) && notGood(rsp.Code, expected) {
-		return rsp, newError(http.MethodPut, r.URL, expected, rsp)
-	}
-	return rsp, err
+func (c *httpClient) makePutRequest(ctx context.Context, r *httpRequest, p payload) (*httpResponse, error) {
+	return c.doRequest(ctx, r, http.MethodPut, p)
 }
 
 // makeDeleteRequest shim performs a DELETE request, checking for a positive outcome.
-func makeDeleteRequest(ctx context.Context, r *httpRequest) (*httpResponse, error) {
-	r.addHeader("User-Agent", UserAgent)
-	rsp, err := r.makeDeleteRequest(ctx)
-	if (err == nil) && notGood(rsp.Code, expected) {
-		return rsp, newError(http.MethodDelete, r.URL, expected, rsp)
-	}
-	return rsp, err
+func (c *httpClient) makeDeleteRequest(ctx context.Context, r *httpRequest) (*httpResponse, error) {
+	return c.doRequest(ctx, r, http.MethodDelete, nil)
 }

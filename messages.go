@@ -709,7 +709,8 @@ func (mg *Client) Send(ctx context.Context, m Message) (mtypes.SendMessageRespon
 		return response, err
 	}
 
-	if mg.apiKey == "" {
+	// TODO(vtopc): remove this check or move into httpClient.do()
+	if mg.APIKey() == "" {
 		err := errors.New("you must provide a valid api-key before calling Send()")
 		return response, err
 	}
@@ -734,14 +735,7 @@ func (mg *Client) Send(ctx context.Context, m Message) (mtypes.SendMessageRespon
 	}
 
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, m.Endpoint(), m.Domain()))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	// Override any HTTP headers if provided
-	for k, v := range mg.overrideHeaders {
-		r.addHeader(k, v)
-	}
-
-	err = postResponseFromJSON(ctx, r, payload, &response)
+	err = mg.c.postResponseFromJSON(ctx, r, payload, &response)
 
 	return response, err
 }

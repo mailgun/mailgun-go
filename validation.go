@@ -13,13 +13,11 @@ import (
 // https://documentation.mailgun.com/docs/validate/single-valid-ir/
 func (mg *Client) ValidateEmail(ctx context.Context, email string, providerLookup bool) (mtypes.ValidateEmailResponse, error) {
 	r := newHTTPRequest(fmt.Sprintf("%s/v4/address/validate", mg.APIBase()))
-	r.setClient(mg.HTTPClient())
 	r.addParameter("address", email)
 	r.addParameter("provider_lookup", strconv.FormatBool(providerLookup))
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	var res mtypes.ValidateEmailResponse
-	err := getResponseFromJSON(ctx, r, &res)
+	err := mg.c.getResponseFromJSON(ctx, r, &res)
 	if err != nil {
 		return mtypes.ValidateEmailResponse{}, err
 	}

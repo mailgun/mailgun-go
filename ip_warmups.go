@@ -8,7 +8,7 @@ import (
 
 type IPWarmupsIterator struct {
 	mtypes.ListIPWarmupsResponse
-	mg  Mailgun
+	mg  *Client
 	err error
 }
 
@@ -56,10 +56,8 @@ func (ri *IPWarmupsIterator) First(ctx context.Context, items *[]mtypes.IPWarmup
 func (ri *IPWarmupsIterator) fetch(ctx context.Context, url string) error {
 	ri.Items = nil
 	r := newHTTPRequest(url)
-	r.setBasicAuth(basicAuthUser, ri.mg.APIKey())
-	r.setClient(ri.mg.HTTPClient())
 
-	return getResponseFromJSON(ctx, r, &ri.ListIPWarmupsResponse)
+	return ri.mg.c.getResponseFromJSON(ctx, r, &ri.ListIPWarmupsResponse)
 }
 
 // ListIPWarmups retrieves a list of warmups in progress in the account
@@ -75,10 +73,8 @@ func (mg *Client) ListIPWarmups() *IPWarmupsIterator {
 func (mg *Client) GetIPWarmup(ctx context.Context, ip string) (mtypes.IPWarmupDetails, error) {
 	url := generateApiUrl(mg, 3, ipWarmupsEndpoint) + "/" + ip
 	r := newHTTPRequest(url)
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	r.setClient(mg.HTTPClient())
 	var resp mtypes.IPWarmupDetailsResponse
-	if err := getResponseFromJSON(ctx, r, &resp); err != nil {
+	if err := mg.c.getResponseFromJSON(ctx, r, &resp); err != nil {
 		return resp.Details, err
 	}
 	return resp.Details, nil
@@ -87,17 +83,13 @@ func (mg *Client) GetIPWarmup(ctx context.Context, ip string) (mtypes.IPWarmupDe
 func (mg *Client) CreateIPWarmup(ctx context.Context, ip string) error {
 	url := generateApiUrl(mg, 3, ipWarmupsEndpoint) + "/" + ip
 	r := newHTTPRequest(url)
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	r.setClient(mg.HTTPClient())
-	_, err := makePostRequest(ctx, r, nil)
+	_, err := mg.c.makePostRequest(ctx, r, nil)
 	return err
 }
 
 func (mg *Client) DeleteIPWarmup(ctx context.Context, ip string) error {
 	url := generateApiUrl(mg, 3, ipWarmupsEndpoint) + "/" + ip
 	r := newHTTPRequest(url)
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	r.setClient(mg.HTTPClient())
-	_, err := makeDeleteRequest(ctx, r)
+	_, err := mg.c.makeDeleteRequest(ctx, r)
 	return err
 }

@@ -47,8 +47,6 @@ func (mg *Client) ListDomainsIter(ctx context.Context, opts *ListDomainsOptions)
 func (mg *Client) fetchDomains(ctx context.Context, url string, opts *ListDomainsOptions, skip, limit int,
 ) (mtypes.ListDomainsResponse, error) {
 	r := newHTTPRequest(url)
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	r.setClient(mg.HTTPClient())
 
 	if skip != 0 {
 		r.addParameter("skip", strconv.Itoa(skip))
@@ -77,7 +75,7 @@ func (mg *Client) fetchDomains(ctx context.Context, url string, opts *ListDomain
 	}
 
 	var resp mtypes.ListDomainsResponse
-	err := getResponseFromJSON(ctx, r, &resp)
+	err := mg.c.getResponseFromJSON(ctx, r, &resp)
 
 	return resp, err
 }
