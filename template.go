@@ -11,8 +11,6 @@ import (
 // CreateTemplate creates a new template which can be used to attach template versions to
 func (mg *Client) CreateTemplate(ctx context.Context, domain string, template *mtypes.Template) error {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, templatesEndpoint, domain))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	payload := newUrlEncodedPayload()
 
@@ -37,7 +35,7 @@ func (mg *Client) CreateTemplate(ctx context.Context, domain string, template *m
 	}
 
 	var resp mtypes.TemplateResp
-	if err := postResponseFromJSON(ctx, r, payload, &resp); err != nil {
+	if err := mg.c.postResponseFromJSON(ctx, r, payload, &resp); err != nil {
 		return err
 	}
 	*template = resp.Item
@@ -47,12 +45,10 @@ func (mg *Client) CreateTemplate(ctx context.Context, domain string, template *m
 // GetTemplate gets a template given the template name
 func (mg *Client) GetTemplate(ctx context.Context, domain, name string) (mtypes.Template, error) {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, templatesEndpoint, domain) + "/" + name)
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	r.addParameter("active", "yes")
 
 	var resp mtypes.TemplateResp
-	err := getResponseFromJSON(ctx, r, &resp)
+	err := mg.c.getResponseFromJSON(ctx, r, &resp)
 	if err != nil {
 		return mtypes.Template{}, err
 	}
@@ -66,8 +62,6 @@ func (mg *Client) UpdateTemplate(ctx context.Context, domain string, template *m
 	}
 
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, templatesEndpoint, domain) + "/" + template.Name)
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	p := newUrlEncodedPayload()
 
 	if template.Name != "" {
@@ -78,7 +72,7 @@ func (mg *Client) UpdateTemplate(ctx context.Context, domain string, template *m
 	}
 
 	var resp mtypes.TemplateResp
-	err := putResponseFromJSON(ctx, r, p, &resp)
+	err := mg.c.putResponseFromJSON(ctx, r, p, &resp)
 	if err != nil {
 		return err
 	}
@@ -89,15 +83,13 @@ func (mg *Client) UpdateTemplate(ctx context.Context, domain string, template *m
 // Delete a template given a template name
 func (mg *Client) DeleteTemplate(ctx context.Context, domain, name string) error {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, templatesEndpoint, domain) + "/" + name)
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	_, err := makeDeleteRequest(ctx, r)
+	_, err := mg.c.makeDeleteRequest(ctx, r)
 	return err
 }
 
 type TemplatesIterator struct {
 	mtypes.ListTemplateResp
-	mg  Mailgun
+	mg  *Client
 	err error
 }
 
@@ -109,8 +101,6 @@ type ListTemplateOptions struct {
 // List all available templates
 func (mg *Client) ListTemplates(domain string, opts *ListTemplateOptions) *TemplatesIterator {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, templatesEndpoint, domain))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	if opts != nil {
 		if opts.Limit != 0 {
 			r.addParameter("limit", strconv.Itoa(opts.Limit))
@@ -209,8 +199,6 @@ func (ti *TemplatesIterator) Previous(ctx context.Context, items *[]mtypes.Templ
 func (ti *TemplatesIterator) fetch(ctx context.Context, url string) error {
 	ti.Items = nil
 	r := newHTTPRequest(url)
-	r.setClient(ti.mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, ti.mg.APIKey())
 
-	return getResponseFromJSON(ctx, r, &ti.ListTemplateResp)
+	return ti.mg.c.getResponseFromJSON(ctx, r, &ti.ListTemplateResp)
 }

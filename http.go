@@ -1,5 +1,7 @@
 package mailgun
 
+// TODO(vtopc): split into multiple files: http_client.go, http_request.go, http_response.go.
+
 import (
 	"bytes"
 	"context"
@@ -18,15 +20,18 @@ import (
 
 var invalidURL = regexp.MustCompile(`/v\d+.*`)
 
-// TODO(DE-1140): remove this, should be (*Client).Do(*http.Request)
+type httpClient struct {
+	apiKey string
+	// Can't override the User-Agent header.
+	overrideHeaders map[string]string
+	client          *http.Client
+}
+
+// TODO(DE-1140): Remove this? Should be (*httpClient).Do(*http.Request)
 type httpRequest struct {
-	URL               string
-	Parameters        map[string][]string
-	Headers           map[string]string
-	BasicAuthUser     string
-	BasicAuthPassword string
-	// TODO(vtopc): get rid of this, should be (*Client).Do(*httpRequest):
-	Client *http.Client
+	URL        string
+	Parameters map[string][]string
+	Headers    map[string]string
 }
 
 type httpResponse struct {
@@ -75,7 +80,7 @@ type jsonEncodedPayload struct {
 }
 
 func newHTTPRequest(uri string) *httpRequest {
-	return &httpRequest{URL: uri, Client: http.DefaultClient}
+	return &httpRequest{URL: uri}
 }
 
 func (r *httpRequest) addParameter(name, value string) {
@@ -83,16 +88,6 @@ func (r *httpRequest) addParameter(name, value string) {
 		r.Parameters = make(map[string][]string)
 	}
 	r.Parameters[name] = append(r.Parameters[name], value)
-}
-
-// TODO(vtopc): get rid of this, should be (*Client).Do(*httpRequest)
-func (r *httpRequest) setClient(c *http.Client) {
-	r.Client = c
-}
-
-func (r *httpRequest) setBasicAuth(user, password string) {
-	r.BasicAuthUser = user
-	r.BasicAuthPassword = password
 }
 
 func newJSONEncodedPayload(payload any) *jsonEncodedPayload {
@@ -273,23 +268,7 @@ func (r *httpRequest) addHeader(name, value string) {
 	r.Headers[name] = value
 }
 
-func (r *httpRequest) makeGetRequest(ctx context.Context) (*httpResponse, error) {
-	return r.do(ctx, http.MethodGet, nil)
-}
-
-func (r *httpRequest) makePostRequest(ctx context.Context, payload payload) (*httpResponse, error) {
-	return r.do(ctx, http.MethodPost, payload)
-}
-
-func (r *httpRequest) makePutRequest(ctx context.Context, payload payload) (*httpResponse, error) {
-	return r.do(ctx, http.MethodPut, payload)
-}
-
-func (r *httpRequest) makeDeleteRequest(ctx context.Context) (*httpResponse, error) {
-	return r.do(ctx, http.MethodDelete, nil)
-}
-
-func (r *httpRequest) NewRequest(ctx context.Context, method string, payload payload) (*http.Request, error) {
+func (r *httpRequest) NewStdRequest(ctx context.Context, method string, payload payload) (*http.Request, error) {
 	uri, err := r.generateUrlWithParameters()
 	if err != nil {
 		return nil, err
@@ -318,10 +297,6 @@ func (r *httpRequest) NewRequest(ctx context.Context, method string, payload pay
 		req.Header.Add("Content-Type", contentType)
 	}
 
-	if r.BasicAuthUser != "" && r.BasicAuthPassword != "" {
-		req.SetBasicAuth(r.BasicAuthUser, r.BasicAuthPassword)
-	}
-
 	for header, value := range r.Headers {
 		// Special case, override the Host header
 		if header == "Host" {
@@ -334,17 +309,28 @@ func (r *httpRequest) NewRequest(ctx context.Context, method string, payload pay
 	return req, nil
 }
 
-func (r *httpRequest) do(ctx context.Context, method string, payload payload) (*httpResponse, error) {
-	req, err := r.NewRequest(ctx, method, payload)
+func (c *httpClient) do(ctx context.Context, r *httpRequest, method string, payload payload) (*httpResponse, error) {
+	req, err := r.NewStdRequest(ctx, method, payload)
 	if err != nil {
 		return nil, err
 	}
+
+	req.SetBasicAuth(basicAuthUser, c.apiKey)
+
+	for header, value := range c.overrideHeaders {
+		if header == "Host" {
+			req.Host = value
+			continue
+		}
+		req.Header.Set(header, value)
+	}
+	req.Header.Set("User-Agent", UserAgent)
 
 	if Debug {
 		fmt.Println(curlString(req, payload))
 	}
 
-	resp, err := r.Client.Do(req)
+	resp, err := c.client.Do(req)
 	if err != nil {
 		var urlErr *url.Error
 		if errors.As(err, &urlErr) && urlErr != nil && errors.Is(urlErr.Err, io.EOF) {

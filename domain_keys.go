@@ -26,7 +26,7 @@ type AllDomainsKeysIterator struct {
 	mtypes.ListAllDomainsKeysResponse
 
 	limit int
-	mg    Mailgun
+	mg    *Client
 	url   string
 	err   error
 }
@@ -38,7 +38,7 @@ type AllDomainsKeysIterator struct {
 type DomainKeysIterator struct {
 	mtypes.ListDomainKeysResponse
 
-	mg      Mailgun
+	mg      *Client
 	uri     string
 	domain  string
 	err     error
@@ -159,21 +159,16 @@ func (ri *AllDomainsKeysIterator) fetch(ctx context.Context, pageUrl string, lim
 	}
 	r := newHTTPRequest(uri)
 
-	r.setBasicAuth(basicAuthUser, ri.mg.APIKey())
-	r.setClient(ri.mg.HTTPClient())
-
 	if limit != 0 {
 		r.addParameter("limit", strconv.Itoa(limit))
 	}
 
-	return getResponseFromJSON(ctx, r, &ri.ListAllDomainsKeysResponse)
+	return ri.mg.c.getResponseFromJSON(ctx, r, &ri.ListAllDomainsKeysResponse)
 }
 
 // CreateDomainKey creates a domain key for the given domain
 func (mg *Client) CreateDomainKey(ctx context.Context, domain, dkimSelector string, opts *CreateDomainKeyOptions) (mtypes.DomainKey, error) {
 	r := newHTTPRequest(generateApiUrl(mg, 1, dkimEndpoint))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	// TODO(vtopc): should be "multipart/form-data" (NewFormDataPayload) according to the docs:
 	// https://documentation.mailgun.com/docs/inboxready/api-reference/optimize/mailgun/domain-keys/post-v1-dkim-keys
@@ -181,29 +176,29 @@ func (mg *Client) CreateDomainKey(ctx context.Context, domain, dkimSelector stri
 	payload.addValue("signing_domain", domain)
 	payload.addValue("selector", dkimSelector)
 
-	if opts.Bits != 0 {
-		payload.addValue("bits", strconv.Itoa(opts.Bits))
-	}
+	if opts != nil {
+		if opts.Bits != 0 {
+			payload.addValue("bits", strconv.Itoa(opts.Bits))
+		}
 
-	if opts.PEM != "" {
-		payload.addValue("pem", opts.PEM)
+		if opts.PEM != "" {
+			payload.addValue("pem", opts.PEM)
+		}
 	}
 
 	var resp mtypes.DomainKey
-	err := postResponseFromJSON(ctx, r, payload, &resp)
+	err := mg.c.postResponseFromJSON(ctx, r, payload, &resp)
 	return resp, err
 }
 
 // DeleteDomainKey deletes a domain key from the given domain
 func (mg *Client) DeleteDomainKey(ctx context.Context, domain, dkimSelector string) error {
 	r := newHTTPRequest(generateApiUrl(mg, 1, dkimEndpoint))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	r.addParameter("signing_domain", domain)
 	r.addParameter("selector", dkimSelector)
 
-	_, err := makeDeleteRequest(ctx, r)
+	_, err := mg.c.makeDeleteRequest(ctx, r)
 	return err
 }
 
@@ -212,11 +207,9 @@ func (mg *Client) ActivateDomainKey(ctx context.Context, domain, dkimSelector st
 	uri := generateActivateDomainKeyApiUrl(domainsEndpoint, domain, dkimSelector)
 
 	r := newHTTPRequest(generateApiUrl(mg, 4, uri))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	// TODO(vtopc): why newUrlEncodedPayload()?
-	_, err := makePutRequest(ctx, r, newUrlEncodedPayload())
+	_, err := mg.c.makePutRequest(ctx, r, newUrlEncodedPayload())
 	return err
 }
 
@@ -320,10 +313,7 @@ func (iter *DomainKeysIterator) fetch(ctx context.Context, uri string) error {
 	iter.Items = nil
 	r := newHTTPRequest(uri)
 
-	r.setBasicAuth(basicAuthUser, iter.mg.APIKey())
-	r.setClient(iter.mg.HTTPClient())
-
-	return getResponseFromJSON(ctx, r, &iter.ListDomainKeysResponse)
+	return iter.mg.c.getResponseFromJSON(ctx, r, &iter.ListDomainKeysResponse)
 }
 
 // DeactivateDomainKey deactivates a domain key for the given domain
@@ -331,18 +321,14 @@ func (mg *Client) DeactivateDomainKey(ctx context.Context, domain, dkimSelector 
 	uri := generateDeactivateDomainKeyApiUrl(domainsEndpoint, domain, dkimSelector)
 
 	r := newHTTPRequest(generateApiUrl(mg, 4, uri))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	// TODO(vtopc): why newUrlEncodedPayload()?
-	_, err := makePutRequest(ctx, r, newUrlEncodedPayload())
+	_, err := mg.c.makePutRequest(ctx, r, newUrlEncodedPayload())
 	return err
 }
 
 func (mg *Client) UpdateDomainDkimAuthority(ctx context.Context, domain string, self bool) (mtypes.UpdateDomainDkimAuthorityResponse, error) {
 	r := newHTTPRequest(generateApiUrl(mg, 3, domainsEndpoint) + "/" + domain + "/dkim_authority")
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	// TODO(vtopc): should be "multipart/form-data" (NewFormDataPayload) according to the docs:
 	// https://documentation.mailgun.com/docs/inboxready/api-reference/optimize/mailgun/domain-keys/put-v3-domains--name--dkim-authority
@@ -351,7 +337,7 @@ func (mg *Client) UpdateDomainDkimAuthority(ctx context.Context, domain string, 
 
 	var resp mtypes.UpdateDomainDkimAuthorityResponse
 
-	err := putResponseFromJSON(ctx, r, payload, &resp)
+	err := mg.c.putResponseFromJSON(ctx, r, payload, &resp)
 
 	return resp, err
 }
@@ -359,14 +345,12 @@ func (mg *Client) UpdateDomainDkimAuthority(ctx context.Context, domain string, 
 // UpdateDomainDkimSelector updates the DKIM selector for a domain
 func (mg *Client) UpdateDomainDkimSelector(ctx context.Context, domain, dkimSelector string) error {
 	r := newHTTPRequest(generateApiUrl(mg, 3, domainsEndpoint) + "/" + domain + "/dkim_selector")
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	// TODO(vtopc): should be "multipart/form-data" (NewFormDataPayload) according to the docs:
 	// https://documentation.mailgun.com/docs/inboxready/api-reference/optimize/mailgun/domain-keys/put-v3-domains--name--dkim-selector
 	payload := newUrlEncodedPayload()
 	payload.addValue("dkim_selector", dkimSelector)
-	_, err := makePutRequest(ctx, r, payload)
+	_, err := mg.c.makePutRequest(ctx, r, payload)
 	return err
 }
 

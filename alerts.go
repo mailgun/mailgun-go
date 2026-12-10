@@ -23,11 +23,9 @@ type ListAlertsEventsOptions struct{}
 func (mg *Client) ListAlertsEvents(ctx context.Context, _ *ListAlertsEventsOptions,
 ) (*mtypes.AlertsEventsResponse, error) {
 	r := newHTTPRequest(generateApiUrl(mg, mtypes.AlertsVersion, mtypes.AlertsEndpoint))
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	r.setClient(mg.HTTPClient())
 
 	var resp mtypes.AlertsEventsResponse
-	if err := getResponseFromJSON(ctx, r, &resp); err != nil {
+	if err := mg.c.getResponseFromJSON(ctx, r, &resp); err != nil {
 		return nil, err
 	}
 
@@ -40,11 +38,9 @@ type ListAlertsOptions struct{}
 func (mg *Client) ListAlerts(ctx context.Context, _ *ListAlertsOptions,
 ) (*mtypes.AlertsSettingsResponse, error) {
 	r := newHTTPRequest(generateApiUrl(mg, mtypes.AlertsVersion, mtypes.AlertsSettingsEndpoint))
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	r.setClient(mg.HTTPClient())
 
 	var resp mtypes.AlertsSettingsResponse
-	if err := getResponseFromJSON(ctx, r, &resp); err != nil {
+	if err := mg.c.getResponseFromJSON(ctx, r, &resp); err != nil {
 		return nil, err
 	}
 
@@ -54,12 +50,10 @@ func (mg *Client) ListAlerts(ctx context.Context, _ *ListAlertsOptions,
 func (mg *Client) AddAlert(ctx context.Context, req mtypes.AlertsEventSettingRequest,
 ) (*mtypes.AlertsEventSettingResponse, error) {
 	r := newHTTPRequest(generateApiUrl(mg, mtypes.AlertsVersion, mtypes.AlertsSettingsEndpoint))
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	r.setClient(mg.HTTPClient())
 
 	payload := newJSONEncodedPayload(req)
 	var resp mtypes.AlertsEventSettingResponse
-	if err := postResponseFromJSON(ctx, r, payload, &resp); err != nil {
+	if err := mg.c.postResponseFromJSON(ctx, r, payload, &resp); err != nil {
 		return nil, err
 	}
 
@@ -68,10 +62,8 @@ func (mg *Client) AddAlert(ctx context.Context, req mtypes.AlertsEventSettingReq
 
 func (mg *Client) DeleteAlert(ctx context.Context, id uuid.UUID) error {
 	r := newHTTPRequest(generateApiUrl(mg, mtypes.AlertsVersion, mtypes.AlertsSettingsEndpoint+"/"+id.String()))
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	r.setClient(mg.HTTPClient())
 
-	_, err := makeDeleteRequest(ctx, r)
+	_, err := mg.c.makeDeleteRequest(ctx, r)
 
 	return err
 }

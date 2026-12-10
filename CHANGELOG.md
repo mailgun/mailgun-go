@@ -5,6 +5,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Changes
+### [5.22.0] - 2026-12-10
+#### Changed
+* Refactor HTTP client: pass X-Mailgun-On-Behalf-Of header to all calls by @vtopc in https://github.com/mailgun/mailgun-go/pull/554
+
+
+**Full Changelog**: https://github.com/mailgun/mailgun-go/compare/v5.21.1...v5.22.0
+
+### [5.21.1] - 2026-12-10
+#### Changed
+* fix(ips): do not panic in ListIPs when an IP has no details entry by @fchatterji in https://github.com/mailgun/mailgun-go/pull/553
+* fix(domain_keys): accept nil options in CreateDomainKey by @fchatterji in https://github.com/mailgun/mailgun-go/pull/552
+
+**Full Changelog**: https://github.com/mailgun/mailgun-go/compare/v5.21.0...v5.21.1
+
 ### [5.21.0] - 2026-12-08
 #### Changed
 * bump to go1.26 by @vtopc in https://github.com/mailgun/mailgun-go/pull/534

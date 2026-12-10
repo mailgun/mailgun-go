@@ -81,6 +81,7 @@ func TestValidBaseAPI(t *testing.T) {
 	}
 }
 
+// TODO(vtopc): switch to new():
 func ptr[T any](v T) *T {
 	return &v
 }

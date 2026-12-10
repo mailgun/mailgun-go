@@ -17,8 +17,6 @@ const (
 // indicating that the message they received is, to them, spam.
 func (mg *Client) ListComplaints(domain string, opts *ListOptions) *ComplaintsIterator {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, complaintsEndpoint, domain))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	if opts != nil {
 		if opts.Limit != 0 {
 			r.addParameter("limit", strconv.Itoa(opts.Limit))
@@ -34,7 +32,7 @@ func (mg *Client) ListComplaints(domain string, opts *ListOptions) *ComplaintsIt
 
 type ComplaintsIterator struct {
 	mtypes.ComplaintsResponse
-	mg  Mailgun
+	mg  *Client
 	err error
 }
 
@@ -120,21 +118,17 @@ func (ci *ComplaintsIterator) Previous(ctx context.Context, items *[]mtypes.Comp
 func (ci *ComplaintsIterator) fetch(ctx context.Context, uri string) error {
 	ci.Items = nil
 	r := newHTTPRequest(uri)
-	r.setClient(ci.mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, ci.mg.APIKey())
 
-	return getResponseFromJSON(ctx, r, &ci.ComplaintsResponse)
+	return ci.mg.c.getResponseFromJSON(ctx, r, &ci.ComplaintsResponse)
 }
 
 // GetComplaint returns a single complaint record filed by a recipient at the email address provided.
 // If no complaint exists, the Complaint instance returned will be empty.
 func (mg *Client) GetComplaint(ctx context.Context, domain, address string) (mtypes.Complaint, error) {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, complaintsEndpoint, domain) + "/" + url.QueryEscape(address))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	var c mtypes.Complaint
-	err := getResponseFromJSON(ctx, r, &c)
+	err := mg.c.getResponseFromJSON(ctx, r, &c)
 	return c, err
 }
 
@@ -142,18 +136,14 @@ func (mg *Client) GetComplaint(ctx context.Context, domain, address string) (mty
 // from your domain.
 func (mg *Client) CreateComplaint(ctx context.Context, domain, address string) error {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, complaintsEndpoint, domain))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	p := newUrlEncodedPayload()
 	p.addValue("address", address)
-	_, err := makePostRequest(ctx, r, p)
+	_, err := mg.c.makePostRequest(ctx, r, p)
 	return err
 }
 
 func (mg *Client) CreateComplaints(ctx context.Context, domain string, addresses []string) error {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, complaintsEndpoint, domain))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	body := make([]map[string]string, len(addresses))
 	for i, addr := range addresses {
@@ -162,7 +152,7 @@ func (mg *Client) CreateComplaints(ctx context.Context, domain string, addresses
 
 	payload := newJSONEncodedPayload(body)
 
-	_, err := makePostRequest(ctx, r, payload)
+	_, err := mg.c.makePostRequest(ctx, r, payload)
 	return err
 }
 
@@ -170,8 +160,6 @@ func (mg *Client) CreateComplaints(ctx context.Context, domain string, addresses
 // of receiving spam from your domain.
 func (mg *Client) DeleteComplaint(ctx context.Context, domain, address string) error {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, complaintsEndpoint, domain) + "/" + url.QueryEscape(address))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	_, err := makeDeleteRequest(ctx, r)
+	_, err := mg.c.makeDeleteRequest(ctx, r)
 	return err
 }

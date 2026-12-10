@@ -187,7 +187,7 @@ type RoutesIterator struct {
 	mtypes.RoutesListResponse
 
 	limit  int
-	mg     Mailgun
+	mg     *Client
 	offset int
 	url    string
 	err    error
@@ -303,8 +303,6 @@ func (ri *RoutesIterator) Previous(ctx context.Context, items *[]mtypes.Route) b
 func (ri *RoutesIterator) fetch(ctx context.Context, skip, limit int) error {
 	ri.Items = nil
 	r := newHTTPRequest(ri.url)
-	r.setBasicAuth(basicAuthUser, ri.mg.APIKey())
-	r.setClient(ri.mg.HTTPClient())
 
 	if skip != 0 {
 		r.addParameter("skip", strconv.Itoa(skip))
@@ -313,7 +311,7 @@ func (ri *RoutesIterator) fetch(ctx context.Context, skip, limit int) error {
 		r.addParameter("limit", strconv.Itoa(limit))
 	}
 
-	return getResponseFromJSON(ctx, r, &ri.RoutesListResponse)
+	return ri.mg.c.getResponseFromJSON(ctx, r, &ri.RoutesListResponse)
 }
 
 // CreateRoute installs a new route for your domain.
@@ -322,8 +320,6 @@ func (ri *RoutesIterator) fetch(ctx context.Context, skip, limit int) error {
 // See the Route structure definition for more details.
 func (mg *Client) CreateRoute(ctx context.Context, route mtypes.Route) (_ mtypes.Route, err error) {
 	r := newHTTPRequest(generateApiUrl(mg, 3, routesEndpoint))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	p := newUrlEncodedPayload()
 	p.addValue("priority", strconv.Itoa(route.Priority))
 	p.addValue("description", route.Description)
@@ -332,7 +328,7 @@ func (mg *Client) CreateRoute(ctx context.Context, route mtypes.Route) (_ mtypes
 		p.addValue("action", action)
 	}
 	var resp mtypes.CreateRouteResp
-	if err := postResponseFromJSON(ctx, r, p, &resp); err != nil {
+	if err := mg.c.postResponseFromJSON(ctx, r, p, &resp); err != nil {
 		return mtypes.Route{}, err
 	}
 
@@ -344,22 +340,18 @@ func (mg *Client) CreateRoute(ctx context.Context, route mtypes.Route) (_ mtypes
 // See the Route structure definition and the Mailgun API documentation for more details.
 func (mg *Client) DeleteRoute(ctx context.Context, id string) error {
 	r := newHTTPRequest(generateApiUrl(mg, 3, routesEndpoint) + "/" + id)
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	_, err := makeDeleteRequest(ctx, r)
+	_, err := mg.c.makeDeleteRequest(ctx, r)
 	return err
 }
 
 // GetRoute retrieves the complete route definition associated with the unique route ID.
 func (mg *Client) GetRoute(ctx context.Context, id string) (mtypes.Route, error) {
 	r := newHTTPRequest(generateApiUrl(mg, 3, routesEndpoint) + "/" + id)
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	var envelope struct {
 		Message       string `json:"message"`
 		*mtypes.Route `json:"route"`
 	}
-	err := getResponseFromJSON(ctx, r, &envelope)
+	err := mg.c.getResponseFromJSON(ctx, r, &envelope)
 	if err != nil {
 		return mtypes.Route{}, err
 	}
@@ -372,8 +364,6 @@ func (mg *Client) GetRoute(ctx context.Context, id string) (mtypes.Route, error)
 // All other fields remain as-is.
 func (mg *Client) UpdateRoute(ctx context.Context, id string, route mtypes.Route) (mtypes.Route, error) {
 	r := newHTTPRequest(generateApiUrl(mg, 3, routesEndpoint) + "/" + id)
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	p := newUrlEncodedPayload()
 	if route.Priority != 0 {
 		p.addValue("priority", strconv.Itoa(route.Priority))
@@ -392,6 +382,6 @@ func (mg *Client) UpdateRoute(ctx context.Context, id string, route mtypes.Route
 	// For some reason, this API function just returns a bare Route on success.
 	// Unsure why this is the case; it seems like it ought to be a bug.
 	var envelope mtypes.Route
-	err := putResponseFromJSON(ctx, r, p, &envelope)
+	err := mg.c.putResponseFromJSON(ctx, r, p, &envelope)
 	return envelope, err
 }

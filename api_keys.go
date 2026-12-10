@@ -26,8 +26,6 @@ type CreateAPIKeyOptions struct {
 
 func (mg *Client) ListAPIKeys(ctx context.Context, opts *ListAPIKeysOptions) ([]mtypes.APIKey, error) {
 	r := newHTTPRequest(generateApiUrl(mg, mtypes.APIKeysVersion, mtypes.APIKeysEndpoint))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	if opts != nil {
 		if opts.DomainName != "" {
@@ -40,7 +38,7 @@ func (mg *Client) ListAPIKeys(ctx context.Context, opts *ListAPIKeysOptions) ([]
 	}
 
 	var resp mtypes.GetAPIKeyListResponse
-	if err := getResponseFromJSON(ctx, r, &resp); err != nil {
+	if err := mg.c.getResponseFromJSON(ctx, r, &resp); err != nil {
 		return nil, err
 	}
 
@@ -49,8 +47,6 @@ func (mg *Client) ListAPIKeys(ctx context.Context, opts *ListAPIKeysOptions) ([]
 
 func (mg *Client) CreateAPIKey(ctx context.Context, role string, opts *CreateAPIKeyOptions) (mtypes.APIKey, error) {
 	r := newHTTPRequest(generateApiUrl(mg, mtypes.APIKeysVersion, mtypes.APIKeysEndpoint))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	payload := NewFormDataPayload()
 	payload.addValue("role", role)
@@ -86,25 +82,21 @@ func (mg *Client) CreateAPIKey(ctx context.Context, role string, opts *CreateAPI
 	}
 
 	var resp mtypes.CreateAPIKeyResponse
-	err := postResponseFromJSON(ctx, r, payload, &resp)
+	err := mg.c.postResponseFromJSON(ctx, r, payload, &resp)
 	return resp.Key, err
 }
 
 func (mg *Client) DeleteAPIKey(ctx context.Context, id string) error {
 	r := newHTTPRequest(generateApiUrl(mg, mtypes.APIKeysVersion, mtypes.APIKeysEndpoint+"/"+id))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
-	_, err := makeDeleteRequest(ctx, r)
+	_, err := mg.c.makeDeleteRequest(ctx, r)
 	return err
 }
 
 func (mg *Client) RegeneratePublicAPIKey(ctx context.Context) (mtypes.RegeneratePublicAPIKeyResponse, error) {
 	r := newHTTPRequest(generateApiUrl(mg, mtypes.APIKeysVersion, mtypes.APIKeysRegenerateEndpoint))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	var resp mtypes.RegeneratePublicAPIKeyResponse
-	err := postResponseFromJSON(ctx, r, nil, &resp)
+	err := mg.c.postResponseFromJSON(ctx, r, nil, &resp)
 	return resp, err
 }

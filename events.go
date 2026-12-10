@@ -32,7 +32,7 @@ type ListEventOptions struct {
 // EventIterator maintains the state necessary for paging though small parcels of a larger set of events.
 type EventIterator struct {
 	events.Response
-	mg  Mailgun
+	mg  *Client
 	err error
 }
 
@@ -155,10 +155,8 @@ func (ei *EventIterator) Previous(ctx context.Context, ee *[]events.Event) bool 
 func (ei *EventIterator) fetch(ctx context.Context, url string) error {
 	ei.Items = nil
 	r := newHTTPRequest(url)
-	r.setClient(ei.mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, ei.mg.APIKey())
 
-	resp, err := doRequest(ctx, r, http.MethodGet, nil)
+	resp, err := ei.mg.c.doRequest(ctx, r, http.MethodGet, nil)
 	if err != nil {
 		return err
 	}
@@ -174,7 +172,7 @@ type EventPoller struct {
 	it        *EventIterator
 	opts      ListEventOptions
 	beginTime time.Time
-	mg        Mailgun
+	mg        *Client
 	err       error
 }
 

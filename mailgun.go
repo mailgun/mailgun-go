@@ -133,6 +133,9 @@ const (
 // Some endpoints listed in this interface may, at any time, become obsolete.
 // Always double-check with the Mailgun API Documentation to
 // determine the currently supported feature set.
+//
+// Deprecated: Use *Client or own interface instead. Keep your interface small and closer to the caller.
+//
 // TODO(v6): remove interface and use Client directly. This interface is only here for testing purposes.
 type Mailgun interface {
 	APIBase() string
@@ -298,18 +301,18 @@ type Mailgun interface {
 // Client bundles data needed by a large number of methods in order to interact with the Mailgun API.
 type Client struct {
 	apiBase           string
-	apiKey            string
 	webhookSigningKey string
-	client            *http.Client
-	overrideHeaders   map[string]string
+	c                 *httpClient
 }
 
 // NewMailgun creates a new client instance.
 func NewMailgun(apiKey string) *Client {
 	return &Client{
 		apiBase: APIBase,
-		apiKey:  apiKey,
-		client:  http.DefaultClient,
+		c: &httpClient{
+			apiKey: apiKey,
+			client: http.DefaultClient,
+		},
 	}
 }
 
@@ -346,17 +349,17 @@ func (mg *Client) APIBase() string {
 
 // APIKey returns the API key configured for this client.
 func (mg *Client) APIKey() string {
-	return mg.apiKey
+	return mg.c.apiKey
 }
 
-// HTTPClient returns the HTTP client configured for this client.
+// httpClient returns the HTTP client configured for this client.
 func (mg *Client) HTTPClient() *http.Client {
-	return mg.client
+	return mg.c.client
 }
 
 // SetHTTPClient updates the HTTP client for this client.
 func (mg *Client) SetHTTPClient(c *http.Client) {
-	mg.client = c
+	mg.c.client = c
 }
 
 // WebhookSigningKey returns the webhook signing key configured for this client
@@ -369,15 +372,21 @@ func (mg *Client) SetWebhookSigningKey(webhookSigningKey string) {
 	mg.webhookSigningKey = webhookSigningKey
 }
 
-// SetOnBehalfOfSubaccount sets X-Mailgun-On-Behalf-Of header to SUBACCOUNT_ACCOUNT_ID in order to perform API request
+// SetOnBehalfOfSubaccount sets X-Mailgun-On-Behalf-Of in order to perform API request
 // on behalf of subaccount.
-func (mg *Client) SetOnBehalfOfSubaccount(subaccountId string) {
-	mg.AddOverrideHeader(OnBehalfOfHeader, subaccountId)
+//
+// Not thread-safe. For concurrent usage, create a new client with NewMailgun() and set the ID on that client.
+//
+// TODO(v6): Return a copy of the Mailgun(*Client) with the header set instead of mutating the original client?
+func (mg *Client) SetOnBehalfOfSubaccount(subaccountID string) {
+	mg.AddOverrideHeader(OnBehalfOfHeader, subaccountID)
 }
 
 // RemoveOnBehalfOfSubaccount remove X-Mailgun-On-Behalf-Of header for primary usage.
+//
+// Not thread-safe.
 func (mg *Client) RemoveOnBehalfOfSubaccount() {
-	delete(mg.overrideHeaders, OnBehalfOfHeader)
+	delete(mg.c.overrideHeaders, OnBehalfOfHeader)
 }
 
 // SetAPIBase updates the API Base URL for this client.
@@ -399,13 +408,14 @@ func (mg *Client) SetAPIBase(address string) error {
 	return nil
 }
 
-// AddOverrideHeader allows the user to specify additional headers that will be included in the HTTP request
+// AddOverrideHeader allows the user to specify additional headers that will be included in all HTTP requests
 // This is mostly useful for testing the Mailgun API hosted at a different endpoint.
+// Can't override the User-Agent header.
 func (mg *Client) AddOverrideHeader(k, v string) {
-	if mg.overrideHeaders == nil {
-		mg.overrideHeaders = make(map[string]string)
+	if mg.c.overrideHeaders == nil {
+		mg.c.overrideHeaders = make(map[string]string)
 	}
-	mg.overrideHeaders[k] = v
+	mg.c.overrideHeaders[k] = v
 }
 
 // ListOptions used by List methods to specify what list parameters to send to the mailgun API

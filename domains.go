@@ -54,7 +54,7 @@ type DomainsIterator struct {
 
 	limit  int
 	opts   *ListDomainsOptions
-	mg     Mailgun
+	mg     *Client
 	offset int
 	url    string
 	err    error
@@ -170,8 +170,6 @@ func (ri *DomainsIterator) Previous(ctx context.Context, items *[]mtypes.Domain)
 func (ri *DomainsIterator) fetch(ctx context.Context, skip, limit int) error {
 	ri.Items = nil
 	r := newHTTPRequest(ri.url)
-	r.setBasicAuth(basicAuthUser, ri.mg.APIKey())
-	r.setClient(ri.mg.HTTPClient())
 
 	if skip != 0 {
 		r.addParameter("skip", strconv.Itoa(skip))
@@ -200,7 +198,7 @@ func (ri *DomainsIterator) fetch(ctx context.Context, skip, limit int) error {
 		}
 	}
 
-	return getResponseFromJSON(ctx, r, &ri.ListDomainsResponse)
+	return ri.mg.c.getResponseFromJSON(ctx, r, &ri.ListDomainsResponse)
 }
 
 type GetDomainOptions struct {
@@ -215,8 +213,6 @@ type GetDomainOptions struct {
 // https://documentation.mailgun.com/docs/mailgun/api-reference/send/mailgun/domains/get-v4-domains--name-
 func (mg *Client) GetDomain(ctx context.Context, domain string, opts *GetDomainOptions) (mtypes.GetDomainResponse, error) {
 	r := newHTTPRequest(generateApiUrl(mg, 4, domainsEndpoint) + "/" + domain)
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	if opts != nil {
 		if opts.Extended != nil {
@@ -229,7 +225,7 @@ func (mg *Client) GetDomain(ctx context.Context, domain string, opts *GetDomainO
 	}
 
 	var resp mtypes.GetDomainResponse
-	err := getResponseFromJSON(ctx, r, &resp)
+	err := mg.c.getResponseFromJSON(ctx, r, &resp)
 	return resp, err
 }
 
@@ -237,13 +233,11 @@ func (mg *Client) GetDomain(ctx context.Context, domain string, opts *GetDomainO
 // DKIM and MX records) to ensure the domain is ready and able to send.
 func (mg *Client) VerifyDomain(ctx context.Context, domain string) (mtypes.GetDomainResponse, error) {
 	r := newHTTPRequest(generateApiUrl(mg, 4, domainsEndpoint) + "/" + domain + "/verify")
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	// TODO(vtopc): why newUrlEncodedPayload()?
 	payload := newUrlEncodedPayload()
 	var resp mtypes.GetDomainResponse
-	err := putResponseFromJSON(ctx, r, payload, &resp)
+	err := mg.c.putResponseFromJSON(ctx, r, payload, &resp)
 	return resp, err
 }
 
@@ -287,8 +281,6 @@ type CreateDomainOptions struct {
 // https://documentation.mailgun.com/docs/mailgun/api-reference/send/mailgun/domains/post-v4-domains
 func (mg *Client) CreateDomain(ctx context.Context, domain string, opts *CreateDomainOptions) (mtypes.GetDomainResponse, error) {
 	r := newHTTPRequest(generateApiUrl(mg, 4, domainsEndpoint))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	payload := NewFormDataPayload()
 	payload.addValue("name", domain)
@@ -350,16 +342,14 @@ func (mg *Client) CreateDomain(ctx context.Context, domain string, opts *CreateD
 		}
 	}
 	var resp mtypes.GetDomainResponse
-	err := postResponseFromJSON(ctx, r, payload, &resp)
+	err := mg.c.postResponseFromJSON(ctx, r, payload, &resp)
 	return resp, err
 }
 
 // DeleteDomain instructs Mailgun to dispose of the named domain name
 func (mg *Client) DeleteDomain(ctx context.Context, domain string) error {
 	r := newHTTPRequest(generateApiUrl(mg, 3, domainsEndpoint) + "/" + domain)
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	_, err := makeDeleteRequest(ctx, r)
+	_, err := mg.c.makeDeleteRequest(ctx, r)
 	return err
 }
 
@@ -381,8 +371,6 @@ type UpdateDomainOptions struct {
 // UpdateDomain updates a domain's attributes.
 func (mg *Client) UpdateDomain(ctx context.Context, domain string, opts *UpdateDomainOptions) error {
 	r := newHTTPRequest(generateApiUrl(mg, 4, domainsEndpoint) + "/" + domain)
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	payload := NewFormDataPayload()
 
@@ -422,7 +410,7 @@ func (mg *Client) UpdateDomain(ctx context.Context, domain string, opts *UpdateD
 		}
 	}
 
-	_, err := makePutRequest(ctx, r, payload)
+	_, err := mg.c.makePutRequest(ctx, r, payload)
 
 	return err
 }

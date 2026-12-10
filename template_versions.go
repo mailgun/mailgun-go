@@ -10,8 +10,6 @@ import (
 // AddTemplateVersion adds a template version to a template
 func (mg *Client) AddTemplateVersion(ctx context.Context, domain, templateName string, version *mtypes.TemplateVersion) error {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, templatesEndpoint, domain) + "/" + templateName + "/versions")
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	payload := newUrlEncodedPayload()
 	payload.addValue("template", version.Template)
@@ -30,7 +28,7 @@ func (mg *Client) AddTemplateVersion(ctx context.Context, domain, templateName s
 	}
 
 	var resp mtypes.TemplateResp
-	if err := postResponseFromJSON(ctx, r, payload, &resp); err != nil {
+	if err := mg.c.postResponseFromJSON(ctx, r, payload, &resp); err != nil {
 		return err
 	}
 	*version = resp.Item.Version
@@ -40,11 +38,9 @@ func (mg *Client) AddTemplateVersion(ctx context.Context, domain, templateName s
 // GetTemplateVersion gets a specific version of a template
 func (mg *Client) GetTemplateVersion(ctx context.Context, domain, templateName, tag string) (mtypes.TemplateVersion, error) {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, templatesEndpoint, domain) + "/" + templateName + "/versions/" + tag)
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	var resp mtypes.TemplateResp
-	err := getResponseFromJSON(ctx, r, &resp)
+	err := mg.c.getResponseFromJSON(ctx, r, &resp)
 	if err != nil {
 		return mtypes.TemplateVersion{}, err
 	}
@@ -54,8 +50,6 @@ func (mg *Client) GetTemplateVersion(ctx context.Context, domain, templateName, 
 // Update the comment and mark a version of a template active
 func (mg *Client) UpdateTemplateVersion(ctx context.Context, domain, templateName string, version *mtypes.TemplateVersion) error {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, templatesEndpoint, domain) + "/" + templateName + "/versions/" + version.Tag)
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	p := newUrlEncodedPayload()
 
 	if version.Comment != "" {
@@ -69,7 +63,7 @@ func (mg *Client) UpdateTemplateVersion(ctx context.Context, domain, templateNam
 	}
 
 	var resp mtypes.TemplateResp
-	err := putResponseFromJSON(ctx, r, p, &resp)
+	err := mg.c.putResponseFromJSON(ctx, r, p, &resp)
 	if err != nil {
 		return err
 	}
@@ -80,23 +74,19 @@ func (mg *Client) UpdateTemplateVersion(ctx context.Context, domain, templateNam
 // Delete a specific version of a template
 func (mg *Client) DeleteTemplateVersion(ctx context.Context, domain, templateName, tag string) error {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, templatesEndpoint, domain) + "/" + templateName + "/versions/" + tag)
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	_, err := makeDeleteRequest(ctx, r)
+	_, err := mg.c.makeDeleteRequest(ctx, r)
 	return err
 }
 
 type TemplateVersionsIterator struct {
 	mtypes.TemplateVersionListResp
-	mg  Mailgun
+	mg  *Client
 	err error
 }
 
 // ListTemplateVersions lists all the versions of a specific template
 func (mg *Client) ListTemplateVersions(domain, templateName string, opts *ListOptions) *TemplateVersionsIterator {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, templatesEndpoint, domain) + "/" + templateName + "/versions")
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	if opts != nil {
 		if opts.Limit != 0 {
 			r.addParameter("limit", strconv.Itoa(opts.Limit))
@@ -192,8 +182,6 @@ func (li *TemplateVersionsIterator) Previous(ctx context.Context, items *[]mtype
 func (li *TemplateVersionsIterator) fetch(ctx context.Context, url string) error {
 	li.Template.Versions = nil
 	r := newHTTPRequest(url)
-	r.setClient(li.mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, li.mg.APIKey())
 
-	return getResponseFromJSON(ctx, r, &li.TemplateVersionListResp)
+	return li.mg.c.getResponseFromJSON(ctx, r, &li.TemplateVersionListResp)
 }
