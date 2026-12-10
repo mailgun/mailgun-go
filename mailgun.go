@@ -375,7 +375,7 @@ func (mg *Client) SetWebhookSigningKey(webhookSigningKey string) {
 // SetOnBehalfOfSubaccount sets X-Mailgun-On-Behalf-Of in order to perform API request
 // on behalf of subaccount.
 //
-// Not thread-safe. For concurrent usage, create a new client with NewMailgun() and set the header on that client.
+// Not thread-safe. For concurrent usage, create a new client with NewMailgun() and set the ID on that client.
 //
 // TODO(v6): Return a copy of the Mailgun(*Client) with the header set instead of mutating the original client?
 func (mg *Client) SetOnBehalfOfSubaccount(subaccountID string) {
