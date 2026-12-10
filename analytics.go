@@ -27,19 +27,19 @@ func (mg *Client) ListMetrics(opts MetricsOptions) (*MetricsIterator, error) {
 	}
 
 	req := newHTTPRequest(generateApiUrl(mg, 1, metricsEndpoint))
-	req.setClient(mg.HTTPClient())
-	req.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	return &MetricsIterator{
-		opts: opts,
-		req:  req,
+		opts:       opts,
+		req:        req,
+		httpClient: mg.c,
 	}, nil
 }
 
 type MetricsIterator struct {
-	opts MetricsOptions
-	req  *httpRequest
-	err  error
+	opts       MetricsOptions
+	req        *httpRequest
+	httpClient *httpClient
+	err        error
 }
 
 func (iter *MetricsIterator) Err() error {
@@ -71,7 +71,7 @@ func (iter *MetricsIterator) fetch(ctx context.Context, resp *mtypes.MetricsResp
 
 	payload := newJSONEncodedPayload(iter.opts)
 
-	httpResp, err := makePostRequest(ctx, iter.req, payload)
+	httpResp, err := iter.httpClient.makePostRequest(ctx, iter.req, payload)
 	if err != nil {
 		return err
 	}

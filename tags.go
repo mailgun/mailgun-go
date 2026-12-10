@@ -20,19 +20,15 @@ type ListTagOptions struct {
 // DeleteTag removes all counters for a particular tag, including the tag itself.
 func (mg *Client) DeleteTag(ctx context.Context, domain, tag string) error {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, tagsEndpoint, domain) + "/" + url.QueryEscape(tag))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	_, err := makeDeleteRequest(ctx, r)
+	_, err := mg.c.makeDeleteRequest(ctx, r)
 	return err
 }
 
 // GetTag retrieves metadata about the tag from the api
 func (mg *Client) GetTag(ctx context.Context, domain, tag string) (mtypes.Tag, error) {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, tagsEndpoint, domain) + "/" + url.QueryEscape(tag))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	var tagItem mtypes.Tag
-	err := getResponseFromJSON(ctx, r, &tagItem)
+	err := mg.c.getResponseFromJSON(ctx, r, &tagItem)
 	return tagItem, err
 }
 
@@ -69,7 +65,7 @@ func (mg *Client) ListTags(domain string, opts *ListTagOptions) *TagIterator {
 
 type TagIterator struct {
 	mtypes.TagsResponse
-	mg  Mailgun
+	mg  *Client
 	err error
 }
 
@@ -149,9 +145,7 @@ func (ti *TagIterator) Err() error {
 func (ti *TagIterator) fetch(ctx context.Context, uri string) error {
 	ti.Items = nil
 	req := newHTTPRequest(uri)
-	req.setClient(ti.mg.HTTPClient())
-	req.setBasicAuth(basicAuthUser, ti.mg.APIKey())
-	return getResponseFromJSON(ctx, req, &ti.TagsResponse)
+	return ti.mg.c.getResponseFromJSON(ctx, req, &ti.TagsResponse)
 }
 
 func canFetchPage(slug string) bool {

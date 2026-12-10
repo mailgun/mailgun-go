@@ -16,8 +16,6 @@ import (
 // Note that the length of the slice may be smaller than the total number of bounces.
 func (mg *Client) ListBounces(domain string, opts *ListOptions) *BouncesIterator {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, bouncesEndpoint, domain))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	if opts != nil {
 		if opts.Limit != 0 {
 			r.addParameter("limit", strconv.Itoa(opts.Limit))
@@ -33,7 +31,7 @@ func (mg *Client) ListBounces(domain string, opts *ListOptions) *BouncesIterator
 
 type BouncesIterator struct {
 	mtypes.BouncesListResponse
-	mg  Mailgun
+	mg  *Client
 	err error
 }
 
@@ -119,20 +117,16 @@ func (ci *BouncesIterator) Previous(ctx context.Context, items *[]mtypes.Bounce)
 func (ci *BouncesIterator) fetch(ctx context.Context, uri string) error {
 	ci.Items = nil
 	r := newHTTPRequest(uri)
-	r.setClient(ci.mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, ci.mg.APIKey())
 
-	return getResponseFromJSON(ctx, r, &ci.BouncesListResponse)
+	return ci.mg.c.getResponseFromJSON(ctx, r, &ci.BouncesListResponse)
 }
 
 // GetBounce retrieves a single bounce record, if any exist, for the given recipient address.
 func (mg *Client) GetBounce(ctx context.Context, domain, address string) (mtypes.Bounce, error) {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, bouncesEndpoint, domain) + "/" + url.QueryEscape(address))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	var response mtypes.Bounce
-	err := getResponseFromJSON(ctx, r, &response)
+	err := mg.c.getResponseFromJSON(ctx, r, &response)
 	return response, err
 }
 
@@ -154,8 +148,6 @@ func (mg *Client) GetBounce(ctx context.Context, domain, address string) (mtypes
 // code will report as a number.
 func (mg *Client) AddBounce(ctx context.Context, domain, address, code, bounceError string) error {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, bouncesEndpoint, domain))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	// TODO(vtopc): should be "application/json" or form-data instead of "application/x-www-form-urlencoded" based on docs:
 	// https://documentation.mailgun.com/docs/inboxready/api-reference/optimize/mailgun/bounces/post-v3--domainid--bounces
@@ -167,36 +159,30 @@ func (mg *Client) AddBounce(ctx context.Context, domain, address, code, bounceEr
 	if bounceError != "" {
 		payload.addValue("error", bounceError)
 	}
-	_, err := makePostRequest(ctx, r, payload)
+	_, err := mg.c.makePostRequest(ctx, r, payload)
 	return err
 }
 
 // AddBounces adds a list of bounces to the bounce list
 func (mg *Client) AddBounces(ctx context.Context, domain string, bounces []mtypes.Bounce) error {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, bouncesEndpoint, domain))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	payload := newJSONEncodedPayload(bounces)
 
-	_, err := makePostRequest(ctx, r, payload)
+	_, err := mg.c.makePostRequest(ctx, r, payload)
 	return err
 }
 
 // DeleteBounce removes all bounces associated with the provided e-mail address.
 func (mg *Client) DeleteBounce(ctx context.Context, domain, address string) error {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, bouncesEndpoint, domain) + "/" + url.QueryEscape(address))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	_, err := makeDeleteRequest(ctx, r)
+	_, err := mg.c.makeDeleteRequest(ctx, r)
 	return err
 }
 
 // DeleteBounceList removes all bounces in the bounce list
 func (mg *Client) DeleteBounceList(ctx context.Context, domain string) error {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, bouncesEndpoint, domain))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	_, err := makeDeleteRequest(ctx, r)
+	_, err := mg.c.makeDeleteRequest(ctx, r)
 	return err
 }

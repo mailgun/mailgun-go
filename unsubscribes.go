@@ -11,8 +11,6 @@ import (
 // ListUnsubscribes fetches the list of unsubscribes
 func (mg *Client) ListUnsubscribes(domain string, opts *ListOptions) *UnsubscribesIterator {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, unsubscribesEndpoint, domain))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	if opts != nil {
 		if opts.Limit != 0 {
 			r.addParameter("limit", strconv.Itoa(opts.Limit))
@@ -29,7 +27,7 @@ func (mg *Client) ListUnsubscribes(domain string, opts *ListOptions) *Unsubscrib
 
 type UnsubscribesIterator struct {
 	mtypes.ListUnsubscribesResponse
-	mg  Mailgun
+	mg  *Client
 	err error
 }
 
@@ -115,21 +113,17 @@ func (ci *UnsubscribesIterator) Previous(ctx context.Context, items *[]mtypes.Un
 func (ci *UnsubscribesIterator) fetch(ctx context.Context, uri string) error {
 	ci.Items = nil
 	r := newHTTPRequest(uri)
-	r.setClient(ci.mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, ci.mg.APIKey())
 
-	return getResponseFromJSON(ctx, r, &ci.ListUnsubscribesResponse)
+	return ci.mg.c.getResponseFromJSON(ctx, r, &ci.ListUnsubscribesResponse)
 }
 
 // GetUnsubscribe retrieves a single unsubscribe record.
 // Can be used to check if a given address is present in the list of unsubscribed users.
 func (mg *Client) GetUnsubscribe(ctx context.Context, domain, address string) (mtypes.Unsubscribe, error) {
 	r := newHTTPRequest(generateApiV3UrlWithTarget(mg, unsubscribesEndpoint, domain, url.QueryEscape(address)))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	envelope := mtypes.Unsubscribe{}
-	err := getResponseFromJSON(ctx, r, &envelope)
+	err := mg.c.getResponseFromJSON(ctx, r, &envelope)
 
 	return envelope, err
 }
@@ -137,12 +131,10 @@ func (mg *Client) GetUnsubscribe(ctx context.Context, domain, address string) (m
 // CreateUnsubscribe adds an e-mail address to the domain's unsubscription table.
 func (mg *Client) CreateUnsubscribe(ctx context.Context, domain, address, tag string) error {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, unsubscribesEndpoint, domain))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	p := newUrlEncodedPayload()
 	p.addValue("address", address)
 	p.addValue("tag", tag)
-	_, err := makePostRequest(ctx, r, p)
+	_, err := mg.c.makePostRequest(ctx, r, p)
 	return err
 }
 
@@ -152,12 +144,10 @@ func (mg *Client) CreateUnsubscribe(ctx context.Context, domain, address, tag st
 //	https://documentation.mailgun.com/docs/mailgun/api-reference/send/mailgun/unsubscribe
 func (mg *Client) CreateUnsubscribes(ctx context.Context, domain string, unsubscribes []mtypes.Unsubscribe) error {
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, unsubscribesEndpoint, domain))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	r.addHeader("Content-Type", "application/json")
 
 	p := newJSONEncodedPayload(unsubscribes)
-	_, err := makePostRequest(ctx, r, p)
+	_, err := mg.c.makePostRequest(ctx, r, p)
 	return err
 }
 
@@ -166,9 +156,7 @@ func (mg *Client) CreateUnsubscribes(ctx context.Context, domain string, unsubsc
 // with the given ID will be removed.
 func (mg *Client) DeleteUnsubscribe(ctx context.Context, domain, address string) error {
 	r := newHTTPRequest(generateApiV3UrlWithTarget(mg, unsubscribesEndpoint, domain, url.QueryEscape(address)))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	_, err := makeDeleteRequest(ctx, r)
+	_, err := mg.c.makeDeleteRequest(ctx, r)
 	return err
 }
 
@@ -177,9 +165,7 @@ func (mg *Client) DeleteUnsubscribe(ctx context.Context, domain, address string)
 // with the given ID will be removed.
 func (mg *Client) DeleteUnsubscribeWithTag(ctx context.Context, domain, address, tag string) error {
 	r := newHTTPRequest(generateApiV3UrlWithTarget(mg, unsubscribesEndpoint, domain, url.QueryEscape(address)))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	r.addParameter("tag", tag)
-	_, err := makeDeleteRequest(ctx, r)
+	_, err := mg.c.makeDeleteRequest(ctx, r)
 	return err
 }

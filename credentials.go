@@ -35,7 +35,7 @@ type CredentialsIterator struct {
 	mtypes.CredentialsListResponse
 
 	limit  int
-	mg     Mailgun
+	mg     *Client
 	offset int
 	url    string
 	err    error
@@ -151,8 +151,6 @@ func (ri *CredentialsIterator) Previous(ctx context.Context, items *[]mtypes.Cre
 func (ri *CredentialsIterator) fetch(ctx context.Context, skip, limit int) error {
 	ri.Items = nil
 	r := newHTTPRequest(ri.url)
-	r.setBasicAuth(basicAuthUser, ri.mg.APIKey())
-	r.setClient(ri.mg.HTTPClient())
 
 	if skip != 0 {
 		r.addParameter("skip", strconv.Itoa(skip))
@@ -161,7 +159,7 @@ func (ri *CredentialsIterator) fetch(ctx context.Context, skip, limit int) error
 		r.addParameter("limit", strconv.Itoa(limit))
 	}
 
-	return getResponseFromJSON(ctx, r, &ri.CredentialsListResponse)
+	return ri.mg.c.getResponseFromJSON(ctx, r, &ri.CredentialsListResponse)
 }
 
 // CreateCredential attempts to create associate a new principle with your domain.
@@ -170,15 +168,13 @@ func (mg *Client) CreateCredential(ctx context.Context, domain, login, password 
 		return ErrEmptyParam
 	}
 	r := newHTTPRequest(generateCredentialsUrl(mg, domain, ""))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	// TODO(vtopc): should be "multipart/form-data" (NewFormDataPayload) according to the docs:
 	// https://documentation.mailgun.com/docs/inboxready/api-reference/optimize/mailgun/credentials/post-v3-domains--domain-name--credentials
 	p := newUrlEncodedPayload()
 	p.addValue("login", login)
 	p.addValue("password", password)
-	_, err := makePostRequest(ctx, r, p)
+	_, err := mg.c.makePostRequest(ctx, r, p)
 	return err
 }
 
@@ -188,14 +184,12 @@ func (mg *Client) ChangeCredentialPassword(ctx context.Context, domain, login, p
 		return ErrEmptyParam
 	}
 	r := newHTTPRequest(generateCredentialsUrl(mg, domain, login))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	// TODO(vtopc): should be "multipart/form-data" (NewFormDataPayload) according to the docs:
 	// https://documentation.mailgun.com/docs/inboxready/api-reference/optimize/mailgun/credentials/put-v3-domains--domain-name--credentials--spec-
 	p := newUrlEncodedPayload()
 	p.addValue("password", password)
-	_, err := makePutRequest(ctx, r, p)
+	_, err := mg.c.makePutRequest(ctx, r, p)
 	return err
 }
 
@@ -205,8 +199,6 @@ func (mg *Client) DeleteCredential(ctx context.Context, domain, login string) er
 		return ErrEmptyParam
 	}
 	r := newHTTPRequest(generateCredentialsUrl(mg, domain, login))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	_, err := makeDeleteRequest(ctx, r)
+	_, err := mg.c.makeDeleteRequest(ctx, r)
 	return err
 }

@@ -18,11 +18,9 @@ import (
 // Note that a zero-length mapping is not an error.
 func (mg *Client) ListWebhooks(ctx context.Context, domain string) (map[string][]string, error) {
 	r := newHTTPRequest(generateV3DomainsApiUrl(mg, webhooksEndpoint, domain))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	var body mtypes.WebHooksListResponse
-	err := getResponseFromJSON(ctx, r, &body)
+	err := mg.c.getResponseFromJSON(ctx, r, &body)
 	if err != nil {
 		return nil, err
 	}
@@ -42,8 +40,6 @@ func (mg *Client) ListWebhooks(ctx context.Context, domain string) (map[string][
 // CreateWebhook installs a new webhook for your domain.
 func (mg *Client) CreateWebhook(ctx context.Context, domain, id string, urls []string) error {
 	r := newHTTPRequest(generateV3DomainsApiUrl(mg, webhooksEndpoint, domain))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	// TODO(vtopc): should be "multipart/form-data" (NewFormDataPayload) according to the docs:
 	// https://documentation.mailgun.com/docs/mailgun/api-reference/send/mailgun/domain-webhooks/post-v3-domains--domain--webhooks
@@ -52,26 +48,22 @@ func (mg *Client) CreateWebhook(ctx context.Context, domain, id string, urls []s
 	for _, url := range urls {
 		p.addValue("url", url)
 	}
-	_, err := makePostRequest(ctx, r, p)
+	_, err := mg.c.makePostRequest(ctx, r, p)
 	return err
 }
 
 // DeleteWebhook removes the specified webhook from your domain's configuration.
 func (mg *Client) DeleteWebhook(ctx context.Context, domain, name string) error {
 	r := newHTTPRequest(generateV3DomainsApiUrl(mg, webhooksEndpoint, domain) + "/" + name)
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	_, err := makeDeleteRequest(ctx, r)
+	_, err := mg.c.makeDeleteRequest(ctx, r)
 	return err
 }
 
 // GetWebhook retrieves the currently assigned webhook URL associated with the provided type of webhook.
 func (mg *Client) GetWebhook(ctx context.Context, domain, name string) ([]string, error) {
 	r := newHTTPRequest(generateV3DomainsApiUrl(mg, webhooksEndpoint, domain) + "/" + name)
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	var body mtypes.WebHookResponse
-	if err := getResponseFromJSON(ctx, r, &body); err != nil {
+	if err := mg.c.getResponseFromJSON(ctx, r, &body); err != nil {
 		return nil, err
 	}
 
@@ -87,13 +79,11 @@ func (mg *Client) GetWebhook(ctx context.Context, domain, name string) ([]string
 // UpdateWebhook replaces one webhook setting for another.
 func (mg *Client) UpdateWebhook(ctx context.Context, domain, name string, urls []string) error {
 	r := newHTTPRequest(generateV3DomainsApiUrl(mg, webhooksEndpoint, domain) + "/" + name)
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	p := newUrlEncodedPayload()
 	for _, url := range urls {
 		p.addValue("url", url)
 	}
-	_, err := makePutRequest(ctx, r, p)
+	_, err := mg.c.makePutRequest(ctx, r, p)
 	return err
 }
 

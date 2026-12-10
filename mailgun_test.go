@@ -84,3 +84,35 @@ func TestValidBaseAPI(t *testing.T) {
 func ptr[T any](v T) *T {
 	return &v
 }
+
+func TestOverrideHeadersAppliedToAllRequests(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		assert.Equal(t, "/v3/exports/42", req.URL.Path)
+		assert.Equal(t, "mailgun.subaccount", req.Header.Get(mailgun.OnBehalfOfHeader))
+		assert.Equal(t, "example.com", req.Host)
+
+		_, password, ok := req.BasicAuth()
+		assert.True(t, ok)
+		assert.Equal(t, testKey, password)
+
+		_, _ = w.Write([]byte(`{"id":"42"}`))
+	}))
+	defer srv.Close()
+
+	mg := mailgun.NewMailgun(testKey)
+	require.NoError(t, mg.SetAPIBase(srv.URL))
+	mg.AddOverrideHeader("Host", "example.com")
+	mg.SetOnBehalfOfSubaccount("mailgun.subaccount")
+
+	export, err := mg.GetExport(t.Context(), "42")
+	require.NoError(t, err)
+	assert.Equal(t, "42", export.ID)
+
+	mg.RemoveOnBehalfOfSubaccount()
+	srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		assert.Empty(t, req.Header.Get(mailgun.OnBehalfOfHeader))
+		_, _ = w.Write([]byte(`{"id":"42"}`))
+	})
+	_, err = mg.GetExport(t.Context(), "42")
+	require.NoError(t, err)
+}

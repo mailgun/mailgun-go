@@ -18,7 +18,7 @@ type ListSubaccountsOptions struct {
 type SubaccountsIterator struct {
 	mtypes.ListSubaccountsResponse
 
-	mg        Mailgun
+	mg        *Client
 	limit     int
 	offset    int
 	skip      int
@@ -30,10 +30,6 @@ type SubaccountsIterator struct {
 
 // ListSubaccounts retrieves a set of subaccount linked to the primary Mailgun account.
 func (mg *Client) ListSubaccounts(opts *ListSubaccountsOptions) *SubaccountsIterator {
-	r := newHTTPRequest(generateSubaccountsApiUrl(mg))
-	r.setClient(mg.client)
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-
 	var limit, skip int
 	var sortArray string
 	var enabled bool
@@ -168,8 +164,6 @@ func (ri *SubaccountsIterator) Previous(ctx context.Context, items *[]mtypes.Sub
 func (ri *SubaccountsIterator) fetch(ctx context.Context, skip, limit int) error {
 	ri.Items = nil
 	r := newHTTPRequest(ri.url)
-	r.setBasicAuth(basicAuthUser, ri.mg.APIKey())
-	r.setClient(ri.mg.HTTPClient())
 
 	if skip != 0 {
 		r.addParameter("skip", strconv.Itoa(skip))
@@ -178,7 +172,7 @@ func (ri *SubaccountsIterator) fetch(ctx context.Context, skip, limit int) error
 		r.addParameter("limit", strconv.Itoa(limit))
 	}
 
-	return getResponseFromJSON(ctx, r, &ri.ListSubaccountsResponse)
+	return ri.mg.c.getResponseFromJSON(ctx, r, &ri.ListSubaccountsResponse)
 }
 
 // CreateSubaccount instructs Mailgun to create a new account (Subaccount) that is linked to the primary account.
@@ -187,46 +181,38 @@ func (ri *SubaccountsIterator) fetch(ctx context.Context, skip, limit int) error
 // All you need is the name of the subaccount.
 func (mg *Client) CreateSubaccount(ctx context.Context, subaccountName string) (mtypes.SubaccountResponse, error) {
 	r := newHTTPRequest(generateSubaccountsApiUrl(mg))
-	r.setClient(mg.client)
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	payload := newUrlEncodedPayload()
 	payload.addValue("name", subaccountName)
 	resp := mtypes.SubaccountResponse{}
-	err := postResponseFromJSON(ctx, r, payload, &resp)
+	err := mg.c.postResponseFromJSON(ctx, r, payload, &resp)
 	return resp, err
 }
 
 // GetSubaccount retrieves detailed information about subaccount using subaccountID.
 func (mg *Client) GetSubaccount(ctx context.Context, subaccountID string) (mtypes.SubaccountResponse, error) {
 	r := newHTTPRequest(generateSubaccountsApiUrl(mg) + "/" + subaccountID)
-	r.setClient(mg.client)
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	var resp mtypes.SubaccountResponse
-	err := getResponseFromJSON(ctx, r, &resp)
+	err := mg.c.getResponseFromJSON(ctx, r, &resp)
 	return resp, err
 }
 
 // EnableSubaccount instructs Mailgun to enable subaccount.
 func (mg *Client) EnableSubaccount(ctx context.Context, subaccountId string) (mtypes.SubaccountResponse, error) {
 	r := newHTTPRequest(generateSubaccountsApiUrl(mg) + "/" + subaccountId + "/" + "enable")
-	r.setClient(mg.client)
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	resp := mtypes.SubaccountResponse{}
-	err := postResponseFromJSON(ctx, r, nil, &resp)
+	err := mg.c.postResponseFromJSON(ctx, r, nil, &resp)
 	return resp, err
 }
 
 // DisableSubaccount instructs Mailgun to disable subaccount.
 func (mg *Client) DisableSubaccount(ctx context.Context, subaccountId string) (mtypes.SubaccountResponse, error) {
 	r := newHTTPRequest(generateSubaccountsApiUrl(mg) + "/" + subaccountId + "/" + "disable")
-	r.setClient(mg.client)
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
 	resp := mtypes.SubaccountResponse{}
-	err := postResponseFromJSON(ctx, r, nil, &resp)
+	err := mg.c.postResponseFromJSON(ctx, r, nil, &resp)
 	return resp, err
 }
 

@@ -11,14 +11,12 @@ import (
 
 type MemberListIterator struct {
 	mtypes.MemberListResponse
-	mg  Mailgun
+	mg  *Client
 	err error
 }
 
 func (mg *Client) ListMembers(listAddress string, opts *ListOptions) *MemberListIterator {
 	r := newHTTPRequest(generateMemberApiUrl(mg, listsEndpoint, url.QueryEscape(listAddress)) + "/pages")
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	if opts != nil {
 		if opts.Limit != 0 {
 			r.addParameter("limit", strconv.Itoa(opts.Limit))
@@ -107,10 +105,8 @@ func (li *MemberListIterator) Previous(ctx context.Context, items *[]mtypes.Memb
 func (li *MemberListIterator) fetch(ctx context.Context, uri string) error {
 	li.Lists = nil
 	r := newHTTPRequest(uri)
-	r.setClient(li.mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, li.mg.APIKey())
 
-	return getResponseFromJSON(ctx, r, &li.MemberListResponse)
+	return li.mg.c.getResponseFromJSON(ctx, r, &li.MemberListResponse)
 }
 
 // GetMember returns a complete Member structure for a member of a mailing list,
@@ -118,10 +114,8 @@ func (li *MemberListIterator) fetch(ctx context.Context, uri string) error {
 func (mg *Client) GetMember(ctx context.Context, memberAddress, listAddress string) (mtypes.Member, error) {
 	uri := generateMemberApiUrl(mg, listsEndpoint, url.QueryEscape(listAddress)) + "/" + url.QueryEscape(memberAddress)
 	r := newHTTPRequest(uri)
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 
-	response, err := makeGetRequest(ctx, r)
+	response, err := mg.c.makeGetRequest(ctx, r)
 	if err != nil {
 		return mtypes.Member{}, err
 	}
@@ -141,8 +135,6 @@ func (mg *Client) CreateMember(ctx context.Context, merge bool, listAddress stri
 	}
 
 	r := newHTTPRequest(generateMemberApiUrl(mg, listsEndpoint, url.QueryEscape(listAddress)))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	p := NewFormDataPayload()
 	p.addValue("upsert", yesNo(merge))
 	p.addValue("address", member.Address)
@@ -151,7 +143,7 @@ func (mg *Client) CreateMember(ctx context.Context, merge bool, listAddress stri
 	if member.Subscribed != nil {
 		p.addValue("subscribed", yesNo(*member.Subscribed))
 	}
-	_, err = makePostRequest(ctx, r, p)
+	_, err = mg.c.makePostRequest(ctx, r, p)
 	return err
 }
 
@@ -159,8 +151,6 @@ func (mg *Client) CreateMember(ctx context.Context, merge bool, listAddress stri
 // Address, Name, Vars, and Subscribed fields may be changed.
 func (mg *Client) UpdateMember(ctx context.Context, memberAddress, listAddress string, member mtypes.Member) (mtypes.Member, error) {
 	r := newHTTPRequest(generateMemberApiUrl(mg, listsEndpoint, url.QueryEscape(listAddress)) + "/" + url.QueryEscape(memberAddress))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	p := NewFormDataPayload()
 	if member.Address != "" {
 		p.addValue("address", member.Address)
@@ -178,7 +168,7 @@ func (mg *Client) UpdateMember(ctx context.Context, memberAddress, listAddress s
 	if member.Subscribed != nil {
 		p.addValue("subscribed", yesNo(*member.Subscribed))
 	}
-	response, err := makePutRequest(ctx, r, p)
+	response, err := mg.c.makePutRequest(ctx, r, p)
 	if err != nil {
 		return mtypes.Member{}, err
 	}
@@ -192,9 +182,7 @@ func (mg *Client) UpdateMember(ctx context.Context, memberAddress, listAddress s
 // DeleteMember removes the member from the list.
 func (mg *Client) DeleteMember(ctx context.Context, memberAddress, listAddress string) error {
 	r := newHTTPRequest(generateMemberApiUrl(mg, listsEndpoint, url.QueryEscape(listAddress)) + "/" + url.QueryEscape(memberAddress))
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
-	_, err := makeDeleteRequest(ctx, r)
+	_, err := mg.c.makeDeleteRequest(ctx, r)
 	return err
 }
 
@@ -209,8 +197,6 @@ func (mg *Client) DeleteMember(ctx context.Context, memberAddress, listAddress s
 // Other fields are optional, but may be set according to your needs.
 func (mg *Client) CreateMemberList(ctx context.Context, u *bool, listAddress string, newMembers []any) error {
 	r := newHTTPRequest(generateMemberApiUrl(mg, listsEndpoint, url.QueryEscape(listAddress)) + ".json")
-	r.setClient(mg.HTTPClient())
-	r.setBasicAuth(basicAuthUser, mg.APIKey())
 	p := NewFormDataPayload()
 	if u != nil {
 		p.addValue("upsert", yesNo(*u))
@@ -220,6 +206,6 @@ func (mg *Client) CreateMemberList(ctx context.Context, u *bool, listAddress str
 		return err
 	}
 	p.addValue("members", string(bs))
-	_, err = makePostRequest(ctx, r, p)
+	_, err = mg.c.makePostRequest(ctx, r, p)
 	return err
 }
