@@ -133,6 +133,9 @@ const (
 // Some endpoints listed in this interface may, at any time, become obsolete.
 // Always double-check with the Mailgun API Documentation to
 // determine the currently supported feature set.
+//
+// Deprecated: Use *Client or own interface instead. Keep your interface small and closer to the caller.
+//
 // TODO(v6): remove interface and use Client directly. This interface is only here for testing purposes.
 type Mailgun interface {
 	APIBase() string
