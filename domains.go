@@ -225,8 +225,8 @@ func (mg *Client) GetDomain(ctx context.Context, domain string, opts *GetDomainO
 	}
 
 	var resp mtypes.GetDomainResponse
-	resp.Backfill()
 	err := mg.c.getResponseFromJSON(ctx, r, &resp)
+	resp.Backfill()
 	return resp, err
 }
 
