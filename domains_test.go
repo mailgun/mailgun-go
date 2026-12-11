@@ -58,6 +58,7 @@ func TestGetSingleDomain(t *testing.T) {
 		t.Logf("TestGetSingleDomains:   %#v\n", txd)
 	}
 	assert.True(t, got.Domain.UseAutomaticSenderSecurity)
+	//nolint:staticcheck // SA1019: deprecated for users, not for tests
 	assert.True(t, got.UseAutomaticSenderSecurity) // TODO(v6): remove this in v6
 }
 
