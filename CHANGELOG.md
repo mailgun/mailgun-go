@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Changes
+### [5.22.2] - 2026-12-11
+#### Changed
+* GetDomainResponse has a top-level UseAutomaticSenderSecurity that the API response don't have (GetDomain) by @vtopc in https://github.com/mailgun/mailgun-go/pull/559
+
+
+**Full Changelog**: https://github.com/mailgun/mailgun-go/compare/v5.22.1...v5.22.2
+
 ### [5.22.1] - 2026-12-11
 #### Changed
 * GetDomainResponse has a top-level UseAutomaticSenderSecurity that the API response doesn't have by @vtopc in https://github.com/mailgun/mailgun-go/pull/557
