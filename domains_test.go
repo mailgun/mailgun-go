@@ -45,18 +45,21 @@ func TestGetSingleDomain(t *testing.T) {
 	}
 	require.NotEmpty(t, page)
 
-	dr, err := mg.GetDomain(ctx, page[0].Name, nil)
+	got, err := mg.GetDomain(ctx, page[0].Name, nil)
 	require.NoError(t, err)
-	require.True(t, len(dr.ReceivingDNSRecords) != 0)
-	require.True(t, len(dr.SendingDNSRecords) != 0)
+	require.True(t, len(got.ReceivingDNSRecords) != 0)
+	require.True(t, len(got.SendingDNSRecords) != 0)
 
-	t.Logf("TestGetSingleDomain: %#v\n", dr)
-	for _, rxd := range dr.ReceivingDNSRecords {
+	t.Logf("TestGetSingleDomain: %#v\n", got)
+	for _, rxd := range got.ReceivingDNSRecords {
 		t.Logf("TestGetSingleDomains:   %#v\n", rxd)
 	}
-	for _, txd := range dr.SendingDNSRecords {
+	for _, txd := range got.SendingDNSRecords {
 		t.Logf("TestGetSingleDomains:   %#v\n", txd)
 	}
+	assert.True(t, got.Domain.UseAutomaticSenderSecurity)
+	//nolint:staticcheck // SA1019: deprecated for users, not for tests
+	assert.True(t, got.UseAutomaticSenderSecurity) // TODO(v6): remove this in v6
 }
 
 func TestGetSingleDomainNotExist(t *testing.T) {

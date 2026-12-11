@@ -21,14 +21,15 @@ type DomainContainer struct {
 func (ms *Server) addDomainRoutes(r chi.Router) {
 	ms.domainList = append(ms.domainList, DomainContainer{
 		Domain: mtypes.Domain{
-			CreatedAt:    mtypes.RFC2822Time(time.Now().UTC()),
-			Name:         "mailgun.test",
-			SMTPLogin:    "postmaster@mailgun.test",
-			SMTPPassword: "4rtqo4p6rrx9",
-			Wildcard:     true,
-			SpamAction:   mtypes.SpamActionDisabled,
-			State:        "active",
-			WebScheme:    "http",
+			CreatedAt:                  mtypes.RFC2822Time(time.Now().UTC()),
+			Name:                       "mailgun.test",
+			SMTPLogin:                  "postmaster@mailgun.test",
+			SMTPPassword:               "4rtqo4p6rrx9",
+			Wildcard:                   true,
+			SpamAction:                 mtypes.SpamActionDisabled,
+			State:                      "active",
+			WebScheme:                  "http",
+			UseAutomaticSenderSecurity: true,
 		},
 		Connection: &mtypes.DomainConnection{
 			RequireTLS:       true,
