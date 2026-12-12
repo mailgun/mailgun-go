@@ -239,6 +239,7 @@ func (mg *Client) VerifyDomain(ctx context.Context, domain string) (mtypes.GetDo
 	payload := newUrlEncodedPayload()
 	var resp mtypes.GetDomainResponse
 	err := mg.c.putResponseFromJSON(ctx, r, payload, &resp)
+	resp.Backfill()
 	return resp, err
 }
 
