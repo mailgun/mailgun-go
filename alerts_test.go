@@ -46,7 +46,7 @@ func TestAddAlert(t *testing.T) {
 		Channel:    req.Channel,
 		DisabledAt: nil,
 		EventType:  req.EventType,
-		ID:         ptr(uuid.MustParse("12345678-1234-5678-1234-123456789012")),
+		ID:         new(uuid.MustParse("12345678-1234-5678-1234-123456789012")),
 		Settings:   req.Settings,
 	}
 
