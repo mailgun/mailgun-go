@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Changes
+### [5.22.4] - 2026-12-12
+#### Changed
+* Invalid RateLimitedError.ResetAt (X-RateLimit-Reset header) by @vtopc in https://github.com/mailgun/mailgun-go/pull/563
+
+
+**Full Changelog**: https://github.com/mailgun/mailgun-go/compare/v5.22.3...v5.22.4
+
 ### [5.22.3] - 2026-12-12
 #### Changed
 * GetDomainResponse has a top-level UseAutomaticSenderSecurity that the API response doesn't have (VerifyDomain and VerifyAndReturnDomain) by @vtopc in https://github.com/mailgun/mailgun-go/pull/561
