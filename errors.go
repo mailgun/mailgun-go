@@ -9,7 +9,7 @@ import (
 )
 
 // https://documentation.mailgun.com/docs/mailgun/api-reference/api-overview#rate-limits
-const rateLimitResetHeader = "X-RateLimit-Reset"
+const rateLimitResetHeader = "X-Ratelimit-Reset"
 
 // UnexpectedResponseError this error will be returned whenever a Mailgun API returns an error response.
 // Your application can check the Actual field to see the actual HTTP response code returned.
