@@ -22,7 +22,7 @@ type ListAlertsEventsOptions struct{}
 // ListAlertsEvents list of events that you can choose to receive alerts for.
 func (mg *Client) ListAlertsEvents(ctx context.Context, _ *ListAlertsEventsOptions,
 ) (*mtypes.AlertsEventsResponse, error) {
-	r := newHTTPRequest(generateApiUrl(mg, mtypes.AlertsVersion, mtypes.AlertsEndpoint))
+	r := newHTTPRequest(generateApiUrl(mg, mtypes.AlertsVersion, mtypes.AlertsEndpoint+"/events"))
 
 	var resp mtypes.AlertsEventsResponse
 	if err := mg.c.getResponseFromJSON(ctx, r, &resp); err != nil {
@@ -49,7 +49,7 @@ func (mg *Client) ListAlerts(ctx context.Context, _ *ListAlertsOptions,
 
 func (mg *Client) AddAlert(ctx context.Context, req mtypes.AlertsEventSettingRequest,
 ) (*mtypes.AlertsEventSettingResponse, error) {
-	r := newHTTPRequest(generateApiUrl(mg, mtypes.AlertsVersion, mtypes.AlertsSettingsEndpoint))
+	r := newHTTPRequest(generateApiUrl(mg, mtypes.AlertsVersion, mtypes.AlertsEventSettingsEndpoint))
 
 	payload := newJSONEncodedPayload(req)
 	var resp mtypes.AlertsEventSettingResponse
@@ -61,7 +61,7 @@ func (mg *Client) AddAlert(ctx context.Context, req mtypes.AlertsEventSettingReq
 }
 
 func (mg *Client) DeleteAlert(ctx context.Context, id uuid.UUID) error {
-	r := newHTTPRequest(generateApiUrl(mg, mtypes.AlertsVersion, mtypes.AlertsSettingsEndpoint+"/"+id.String()))
+	r := newHTTPRequest(generateApiUrl(mg, mtypes.AlertsVersion, mtypes.AlertsEventSettingsEndpoint+"/"+id.String()))
 
 	_, err := mg.c.makeDeleteRequest(ctx, r)
 

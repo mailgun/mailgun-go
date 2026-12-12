@@ -5,9 +5,10 @@ import (
 )
 
 const (
-	AlertsEndpoint         = "alerts"
-	AlertsSettingsEndpoint = AlertsEndpoint + "/settings"
-	AlertsVersion          = 1
+	AlertsEndpoint              = "alerts"
+	AlertsSettingsEndpoint      = AlertsEndpoint + "/settings"
+	AlertsEventSettingsEndpoint = AlertsSettingsEndpoint + "/events"
+	AlertsVersion               = 1
 
 	AlertsWebhookSignHeader = "X-Sign"
 )
