@@ -105,8 +105,11 @@ func TestDomainVerify(t *testing.T) {
 
 	ctx := context.Background()
 
-	_, err = mg.VerifyDomain(ctx, testDomain)
+	got, err := mg.VerifyDomain(ctx, testDomain)
 	require.NoError(t, err)
+	assert.True(t, got.Domain.UseAutomaticSenderSecurity)
+	//nolint:staticcheck // SA1019: deprecated for users, not for tests
+	assert.True(t, got.UseAutomaticSenderSecurity) // TODO(v6): remove this in v6
 }
 
 func TestCreateDomainWithExtendedOptions(t *testing.T) {
