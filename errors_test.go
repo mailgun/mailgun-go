@@ -4,8 +4,10 @@ import (
 	"errors"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func Test_newError(t *testing.T) {
@@ -69,7 +71,18 @@ func Test_newError(t *testing.T) {
 }
 
 func TestRateLimitedError(t *testing.T) {
-	err := newError("GET", "/v1/foo", []int{200, 201}, &httpResponse{Code: 429, Data: []byte("Too Many Requests")})
+	header := make(http.Header)
+	header.Set(rateLimitResetHeader, "1136239445000.999")
+	err := newError(
+		"GET",
+		"/v1/foo",
+		[]int{200, 201},
+		&httpResponse{
+			Code:   429,
+			Data:   []byte("Too Many Requests"),
+			Header: header,
+		},
+	)
 
 	t.Run(".Error()", func(t *testing.T) {
 		wantErr := errors.New(`RateLimitedError: UnexpectedResponseError Method=GET URL=/v1/foo ExpectedOneOf=[]int{200, 201} Got=429 Error: Too Many Requests`)
@@ -81,5 +94,14 @@ func TestRateLimitedError(t *testing.T) {
 		status := GetStatusFromErr(err)
 
 		assert.Equal(t, http.StatusTooManyRequests, status)
+	})
+
+	t.Run("ResetAt", func(t *testing.T) {
+		wantResetAt := time.UnixMilli(1136239445000).UTC()
+
+		rlErr, ok := errors.AsType[*RateLimitedError](err)
+		require.True(t, ok, "error is not of type *RateLimitedError")
+		require.NotNil(t, rlErr.ResetAt, "ResetAt is nil")
+		assert.Equal(t, wantResetAt, *rlErr.ResetAt)
 	})
 }
