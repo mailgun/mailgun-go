@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/mailgun/mailgun-go/v5"
+	"github.com/mailgun/mailgun-go/v5/mocks"
 	"github.com/mailgun/mailgun-go/v5/mtypes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -129,4 +130,46 @@ func TestDisableSubaccountAlreadyDisabled(t *testing.T) {
 
 	_, err = mg.DisableSubaccount(ctx, testDisabledSubaccountId)
 	require.NoError(t, err)
+}
+
+func TestSubaccountStatusChangesPersist(t *testing.T) {
+	// Use a separate mock server, because this test changes subaccount state.
+	ms := mocks.NewServer()
+	defer ms.Stop()
+
+	mg := mailgun.NewMailgun(testKey)
+	require.NoError(t, mg.SetAPIBase(ms.URL()))
+	ctx := context.Background()
+
+	resp, err := mg.EnableSubaccount(ctx, testDisabledSubaccountId)
+	require.NoError(t, err)
+	require.Equal(t, "enabled", resp.Item.Status)
+
+	resp, err = mg.GetSubaccount(ctx, testDisabledSubaccountId)
+	require.NoError(t, err)
+	require.Equal(t, "enabled", resp.Item.Status)
+
+	resp, err = mg.DisableSubaccount(ctx, testDisabledSubaccountId)
+	require.NoError(t, err)
+	require.Equal(t, "disabled", resp.Item.Status)
+
+	resp, err = mg.GetSubaccount(ctx, testDisabledSubaccountId)
+	require.NoError(t, err)
+	require.Equal(t, "disabled", resp.Item.Status)
+}
+
+func TestEnableDisableUnknownSubaccount(t *testing.T) {
+	mg := mailgun.NewMailgun(testKey)
+	require.NoError(t, mg.SetAPIBase(server.URL()))
+	ctx := context.Background()
+
+	_, err := mg.EnableSubaccount(ctx, "unknown.subaccount")
+	var ure *mailgun.UnexpectedResponseError
+	require.ErrorAs(t, err, &ure)
+	require.Equal(t, http.StatusNotFound, ure.Actual)
+
+	_, err = mg.DisableSubaccount(ctx, "unknown.subaccount")
+	ure = nil
+	require.ErrorAs(t, err, &ure)
+	require.Equal(t, http.StatusNotFound, ure.Actual)
 }
