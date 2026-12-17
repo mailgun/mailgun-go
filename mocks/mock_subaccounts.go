@@ -95,10 +95,10 @@ func (ms *Server) enableSubaccount(w http.ResponseWriter, r *http.Request) {
 	defer ms.mutex.Unlock()
 	ms.mutex.Lock()
 
-	for _, subaccount := range ms.subaccountList {
+	for i, subaccount := range ms.subaccountList {
 		if subaccount.ID == chi.URLParam(r, "subaccountID") && subaccount.Status == "disabled" {
-			subaccount.Status = "enabled"
-			toJSON(w, mtypes.SubaccountResponse{Item: subaccount})
+			ms.subaccountList[i].Status = "enabled"
+			toJSON(w, mtypes.SubaccountResponse{Item: ms.subaccountList[i]})
 			return
 		}
 		if subaccount.ID == chi.URLParam(r, "subaccountID") && subaccount.Status == "enabled" {
@@ -106,6 +106,7 @@ func (ms *Server) enableSubaccount(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	w.WriteHeader(http.StatusNotFound)
 	toJSON(w, okResp{Message: "Not Found"})
 }
 
@@ -113,10 +114,10 @@ func (ms *Server) disableSubaccount(w http.ResponseWriter, r *http.Request) {
 	defer ms.mutex.Unlock()
 	ms.mutex.Lock()
 
-	for _, subaccount := range ms.subaccountList {
+	for i, subaccount := range ms.subaccountList {
 		if subaccount.ID == chi.URLParam(r, "subaccountID") && subaccount.Status == "enabled" {
-			subaccount.Status = "disabled"
-			toJSON(w, mtypes.SubaccountResponse{Item: subaccount})
+			ms.subaccountList[i].Status = "disabled"
+			toJSON(w, mtypes.SubaccountResponse{Item: ms.subaccountList[i]})
 			return
 		}
 		if subaccount.ID == chi.URLParam(r, "subaccountID") && subaccount.Status == "disabled" {
@@ -124,5 +125,6 @@ func (ms *Server) disableSubaccount(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	w.WriteHeader(http.StatusNotFound)
 	toJSON(w, okResp{Message: "Not Found"})
 }
