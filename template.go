@@ -69,16 +69,17 @@ func (mg *Client) UpdateTemplate(ctx context.Context, domain string, template *m
 	if template.Name != "" {
 		p.addValue("name", template.Name)
 	}
-	if template.Description != "" {
-		p.addValue("description", template.Description)
-	}
+	p.addValue("description", template.Description)
 
 	var resp mtypes.TemplateResp
 	err := mg.c.putResponseFromJSON(ctx, r, p, &resp)
 	if err != nil {
 		return err
 	}
-	*template = resp.Item
+	// The reply only carries the template name, so keep the caller's other fields.
+	if resp.Item.Name != "" {
+		template.Name = resp.Item.Name
+	}
 	return nil
 }
 
