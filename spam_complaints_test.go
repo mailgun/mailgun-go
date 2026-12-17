@@ -1,7 +1,6 @@
 package mailgun_test
 
 import (
-	"context"
 	"net/http"
 	"strings"
 	"testing"
@@ -16,7 +15,7 @@ func TestGetComplaints(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	it := mg.ListComplaints(testDomain, nil)
 	var page []mtypes.Complaint
@@ -30,7 +29,7 @@ func TestGetComplaintFromRandomNoComplaint(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	_, err = mg.GetComplaint(ctx, testDomain, randomString(64, "")+"@example.com")
 	require.NotNil(t, err)
@@ -45,7 +44,7 @@ func TestCreateDeleteComplaint(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	var hasComplaint = func(email string) bool {
 		t.Logf("hasComplaint: %s\n", email)
@@ -78,7 +77,7 @@ func TestCreateDeleteComplaintList(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	var hasComplaint = func(email string) bool {
 		t.Logf("hasComplaint: %s\n", email)

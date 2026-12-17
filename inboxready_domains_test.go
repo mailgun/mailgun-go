@@ -1,7 +1,6 @@
 package mailgun_test
 
 import (
-	"context"
 	"testing"
 
 	"github.com/mailgun/mailgun-go/v5"
@@ -18,7 +17,7 @@ func TestAddDomainToMonitoring(t *testing.T) {
 	req := mtypes.AddDomainToMonitoringOptions{
 		Domain: testDomain,
 	}
-	got, err := mg.AddDomainToMonitoring(context.Background(), req)
+	got, err := mg.AddDomainToMonitoring(t.Context(), req)
 	require.NoError(t, err)
 
 	assert.Equal(t, testDomain, got.Domain.Name)

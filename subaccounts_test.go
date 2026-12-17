@@ -1,7 +1,6 @@
 package mailgun_test
 
 import (
-	"context"
 	"net/http"
 	"testing"
 
@@ -26,7 +25,7 @@ func TestListSubaccounts(t *testing.T) {
 	iterator := mg.ListSubaccounts(nil)
 	require.NotNil(t, iterator)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	var page []mtypes.Subaccount
 	for iterator.Next(ctx, &page) {
@@ -44,13 +43,13 @@ func TestGetSubaccount(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	iterator := mg.ListSubaccounts(nil)
 	require.NotNil(t, iterator)
 
 	page := make([]mtypes.Subaccount, 0, 1)
-	require.True(t, iterator.Next(context.Background(), &page))
+	require.True(t, iterator.Next(t.Context(), &page))
 	require.NoError(t, iterator.Err())
 
 	resp, err := mg.GetSubaccount(ctx, page[0].ID)
@@ -63,7 +62,7 @@ func TestGetSubaccountStatusNotFound(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	_, err = mg.GetSubaccount(ctx, "unexisting.id")
 	if err == nil {
@@ -79,7 +78,7 @@ func TestCreateSubaccount(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	resp, err := mg.CreateSubaccount(ctx, testSubaccountName)
 	require.NoError(t, err)
@@ -91,7 +90,7 @@ func TestEnableSubaccountAlreadyEnabled(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	_, err = mg.EnableSubaccount(ctx, testEnabledSubaccountId)
 	require.NoError(t, err)
@@ -102,7 +101,7 @@ func TestEnableSubaccount(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	resp, err := mg.EnableSubaccount(ctx, testDisabledSubaccountId)
 	require.NoError(t, err)
@@ -114,7 +113,7 @@ func TestDisableSubaccount(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	resp, err := mg.DisableSubaccount(ctx, testEnabledSubaccountId)
 	require.NoError(t, err)
@@ -126,7 +125,7 @@ func TestDisableSubaccountAlreadyDisabled(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	_, err = mg.DisableSubaccount(ctx, testDisabledSubaccountId)
 	require.NoError(t, err)
@@ -139,7 +138,7 @@ func TestSubaccountStatusChangesPersist(t *testing.T) {
 
 	mg := mailgun.NewMailgun(testKey)
 	require.NoError(t, mg.SetAPIBase(ms.URL()))
-	ctx := context.Background()
+	ctx := t.Context()
 
 	resp, err := mg.EnableSubaccount(ctx, testDisabledSubaccountId)
 	require.NoError(t, err)
@@ -161,7 +160,7 @@ func TestSubaccountStatusChangesPersist(t *testing.T) {
 func TestEnableDisableUnknownSubaccount(t *testing.T) {
 	mg := mailgun.NewMailgun(testKey)
 	require.NoError(t, mg.SetAPIBase(server.URL()))
-	ctx := context.Background()
+	ctx := t.Context()
 
 	_, err := mg.EnableSubaccount(ctx, "unknown.subaccount")
 	var ure *mailgun.UnexpectedResponseError

@@ -37,13 +37,13 @@ func TestTags(t *testing.T) {
 	require.NotNil(t, msg.AddTag("disco-steve"))
 	require.NotNil(t, msg.AddTag("newsletter"))
 
-	ctx := context.Background()
+	ctx := t.Context()
 	// Create an email with some tags attached
 	_, err = mg.Send(ctx, msg)
 	require.NoError(t, err)
 
 	// Wait for the tag to show up
-	require.NoError(t, waitForTag(mg, "newsletter"))
+	require.NoError(t, waitForTag(ctx, mg, "newsletter"))
 
 	// Should return a list of available tags
 	it := mg.ListTags(testDomain, nil)
@@ -74,8 +74,7 @@ func TestTags(t *testing.T) {
 	assert.Equal(t, 404, mailgun.GetStatusFromErr(err))
 }
 
-func waitForTag(mg mailgun.Mailgun, tag string) error {
-	ctx := context.Background()
+func waitForTag(ctx context.Context, mg mailgun.Mailgun, tag string) error {
 	var attempts int
 	for attempts <= 5 {
 		_, err := mg.GetTag(ctx, testDomain, tag)
@@ -100,7 +99,7 @@ func TestDeleteTag(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	require.NoError(t, mg.DeleteTag(ctx, testDomain, "newsletter"))
 }

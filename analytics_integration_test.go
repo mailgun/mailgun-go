@@ -42,7 +42,7 @@ func TestIntegrationMailgunImpl_ListMetrics(t *testing.T) {
 	require.NoError(t, err)
 
 	// create context to list all pages
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second*60)
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second*60)
 	defer cancel()
 
 	for i := 0; i < 2; i++ {

@@ -1,7 +1,6 @@
 package mailgun_test
 
 import (
-	"context"
 	"net/http"
 	"testing"
 
@@ -16,7 +15,7 @@ func TestListDomains(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	it := mg.ListDomains(nil)
 	var page []mtypes.Domain
@@ -35,7 +34,7 @@ func TestGetSingleDomain(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	var page []mtypes.Domain
 	for p, err := range mg.ListDomainsIter(ctx, nil) {
@@ -67,7 +66,7 @@ func TestGetSingleDomainNotExist(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	_, err = mg.GetDomain(ctx, "unknown.domain", nil)
 	if err == nil {
 		t.Fatal("Did not expect a domain to exist")
@@ -82,7 +81,7 @@ func TestAddUpdateDeleteDomain(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// First, we need to add the domain.
 	_, err = mg.CreateDomain(ctx, "mx.mailgun.test",
@@ -103,7 +102,7 @@ func TestDomainVerify(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	got, err := mg.VerifyDomain(ctx, testDomain)
 	require.NoError(t, err)
@@ -117,7 +116,7 @@ func TestCreateDomainWithExtendedOptions(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Test creating domain with all extended options
 	messageTTL := 86400
@@ -173,7 +172,7 @@ func TestUpdateDomainWithExtendedOptions(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// First create a domain
 	_, err = mg.CreateDomain(ctx, "update-extended.mailgun.test",

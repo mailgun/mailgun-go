@@ -1,7 +1,6 @@
 package mailgun_test
 
 import (
-	"context"
 	"testing"
 
 	"github.com/mailgun/mailgun-go/v5"
@@ -15,7 +14,7 @@ func TestRouteCRUD(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	var countRoutes = func() int {
 		it := mg.ListRoutes(nil)
 		var page []mtypes.Route
@@ -67,7 +66,7 @@ func TestRoutesIterator(t *testing.T) {
 	it := mg.ListRoutes(&mailgun.ListOptions{Limit: 2})
 
 	var firstPage, secondPage, previousPage, lastPage []mtypes.Route
-	var ctx = context.Background()
+	var ctx = t.Context()
 
 	// Calling Last() is invalid unless you first use First() or Next()
 	require.False(t, it.Last(ctx, &lastPage))

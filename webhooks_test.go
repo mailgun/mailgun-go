@@ -1,7 +1,6 @@
 package mailgun_test
 
 import (
-	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -21,7 +20,7 @@ func TestGetWebhook(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	list, err := mg.ListWebhooks(ctx, testDomain)
 	require.NoError(t, err)
 	require.Len(t, list, 2)
@@ -37,7 +36,7 @@ func TestWebhookCRUD(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	list, err := mg.ListWebhooks(ctx, testDomain)
 	require.NoError(t, err)
 	require.Len(t, list, 2)

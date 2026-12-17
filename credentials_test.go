@@ -1,7 +1,6 @@
 package mailgun_test
 
 import (
-	"context"
 	"fmt"
 	"net/http"
 	"strings"
@@ -18,7 +17,7 @@ func TestGetCredentials(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	it := mg.ListCredentials(testDomain, nil)
 
 	var page []mtypes.Credential
@@ -40,7 +39,7 @@ func TestCreateDeleteCredentials(t *testing.T) {
 	randomID := strings.ToLower(randomString(16, "usr"))
 	randomLogin := fmt.Sprintf("%s@%s", randomID, testDomain)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	require.NoError(t, mg.CreateCredential(ctx, testDomain, randomLogin, randomPassword))
 	require.NoError(t, mg.ChangeCredentialPassword(ctx, testDomain, randomID, randomString(16, "pw2")))
 	require.NoError(t, mg.DeleteCredential(ctx, testDomain, randomID))
@@ -52,7 +51,7 @@ func credentialLogins(t *testing.T, mg *mailgun.Client) []string {
 	it := mg.ListCredentials(testDomain, nil)
 	var page []mtypes.Credential
 	var logins []string
-	for it.Next(context.Background(), &page) {
+	for it.Next(t.Context(), &page) {
 		for _, credential := range page {
 			logins = append(logins, credential.Login)
 		}
@@ -69,7 +68,7 @@ func TestDeleteCredential(t *testing.T) {
 
 	mg := mailgun.NewMailgun(testKey)
 	require.NoError(t, mg.SetAPIBase(ms.URL()))
-	ctx := context.Background()
+	ctx := t.Context()
 
 	require.NoError(t, mg.DeleteCredential(ctx, testDomain, "alice"))
 	require.Equal(t, []string{"bob"}, credentialLogins(t, mg))

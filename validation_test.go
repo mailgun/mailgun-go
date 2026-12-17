@@ -1,7 +1,6 @@
 package mailgun_test
 
 import (
-	"context"
 	"testing"
 
 	"github.com/mailgun/mailgun-go/v5"
@@ -14,7 +13,7 @@ func TestValidateEmail(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	t.Run("providerLookup=false", func(t *testing.T) {
 		ev, err := mg.ValidateEmail(ctx, "foo@mailgun.com", false)

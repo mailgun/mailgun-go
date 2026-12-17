@@ -18,7 +18,7 @@ func TestTemplateCRUD(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	findTemplate := func(name string) bool {
 		it := mg.ListTemplates(testDomain, nil)
@@ -52,7 +52,7 @@ func TestTemplateCRUD(t *testing.T) {
 	assert.Equal(t, Description, tmpl.Description)
 
 	// Wait the template to show up
-	require.NoError(t, waitForTemplate(mg, tmpl.Name))
+	require.NoError(t, waitForTemplate(ctx, mg, tmpl.Name))
 
 	// Ensure the template is in the list
 	require.True(t, findTemplate(tmpl.Name))
@@ -71,8 +71,7 @@ func TestTemplateCRUD(t *testing.T) {
 	require.NoError(t, mg.DeleteTemplate(ctx, testDomain, tmpl.Name))
 }
 
-func waitForTemplate(mg mailgun.Mailgun, id string) error {
-	ctx := context.Background()
+func waitForTemplate(ctx context.Context, mg mailgun.Mailgun, id string) error {
 	var attempts int
 	for attempts <= 5 {
 		_, err := mg.GetTemplate(ctx, testDomain, id)

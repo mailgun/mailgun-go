@@ -1,7 +1,6 @@
 package mailgun_test
 
 import (
-	"context"
 	"os"
 	"testing"
 
@@ -16,7 +15,7 @@ func TestCreateUnsubscriber(t *testing.T) {
 	require.NoError(t, err)
 
 	email := randomEmail("unsubcribe", os.Getenv("MG_DOMAIN"))
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Create unsubscription record
 	require.NoError(t, mg.CreateUnsubscribe(ctx, testDomain, email, "*"))
@@ -36,7 +35,7 @@ func TestCreateUnsubscribes(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Create unsubscription records
 	require.NoError(t, mg.CreateUnsubscribes(ctx, testDomain, unsubscribes))
@@ -47,7 +46,7 @@ func TestListUnsubscribes(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	it := mg.ListUnsubscribes(testDomain, nil)
 	var page []mtypes.Unsubscribe
@@ -70,7 +69,7 @@ func TestGetUnsubscribe(t *testing.T) {
 
 	email := randomEmail("unsubscribe", os.Getenv("MG_DOMAIN"))
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Create unsubscription record
 	require.NoError(t, mg.CreateUnsubscribe(ctx, testDomain, email, "*"))
@@ -90,7 +89,7 @@ func TestCreateDestroyUnsubscription(t *testing.T) {
 
 	email := randomEmail("unsubscribe", os.Getenv("MG_DOMAIN"))
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Create unsubscription record
 	require.NoError(t, mg.CreateUnsubscribe(ctx, testDomain, email, "*"))

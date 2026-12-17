@@ -2,7 +2,6 @@ package mailgun_test
 
 import (
 	"bytes"
-	"context"
 	"encoding/hex"
 	"encoding/json"
 	"io"
@@ -24,7 +23,7 @@ func TestListAlerts(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	resp, err := mg.ListAlerts(context.Background(), nil)
+	resp, err := mg.ListAlerts(t.Context(), nil)
 	require.NoError(t, err)
 	assert.Len(t, resp.Events, 2)
 }
@@ -50,7 +49,7 @@ func TestAddAlert(t *testing.T) {
 		Settings:   req.Settings,
 	}
 
-	resp, err := mg.AddAlert(context.Background(), req)
+	resp, err := mg.AddAlert(t.Context(), req)
 	require.NoError(t, err)
 	assert.Equal(t, wantResp, *resp)
 }
@@ -60,7 +59,7 @@ func TestDeleteAlert(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	err = mg.DeleteAlert(context.Background(), uuid.New())
+	err = mg.DeleteAlert(t.Context(), uuid.New())
 	require.NoError(t, err)
 }
 
