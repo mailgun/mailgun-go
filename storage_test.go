@@ -17,7 +17,7 @@ func TestStorage(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	var ctx = context.Background()
+	ctx := t.Context()
 
 	m := mailgun.NewMessage(testDomain, "root@"+testDomain, "Subject", "Text Body", "stored@"+testDomain)
 	resp, err := mg.Send(ctx, m)
@@ -25,7 +25,7 @@ func TestStorage(t *testing.T) {
 
 	t.Logf("New Email: %s ID: %s\n", resp.Message, resp.ID)
 
-	url, err := findStoredMessageURL(mg, strings.Trim(resp.ID, "<>"))
+	url, err := findStoredMessageURL(ctx, mg, strings.Trim(resp.ID, "<>"))
 	require.NoError(t, err)
 
 	stored, err := mg.GetStoredMessage(ctx, url)
@@ -40,11 +40,11 @@ func TestStorage(t *testing.T) {
 }
 
 // Tries to locate the first stored event type, returning the associated stored message key.
-func findStoredMessageURL(mg mailgun.Mailgun, id string) (string, error) {
+func findStoredMessageURL(ctx context.Context, mg mailgun.Mailgun, id string) (string, error) {
 	it := mg.ListEvents(testDomain, nil)
 
 	var page []events.Event
-	for it.Next(context.Background(), &page) {
+	for it.Next(ctx, &page) {
 		for _, event := range page {
 			if event.GetName() == events.EventStored && event.GetID() == id {
 				return event.(*events.Stored).Storage.URL, nil

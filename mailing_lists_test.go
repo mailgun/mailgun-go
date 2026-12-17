@@ -1,7 +1,6 @@
 package mailgun_test
 
 import (
-	"context"
 	"fmt"
 	"testing"
 
@@ -16,7 +15,7 @@ func TestMailingListMembers(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	address := randomEmail("list", testDomain)
 	_, err = mg.CreateMailingList(ctx, mtypes.MailingList{
 		Address:     address,
@@ -114,7 +113,7 @@ func TestMailingLists(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	address := randomEmail("list", testDomain)
 	protoList := mtypes.MailingList{
@@ -177,7 +176,7 @@ func TestListMailingListRegression(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	address := "test@example.com"
 
 	_, err = mg.CreateMailingList(ctx, mtypes.MailingList{

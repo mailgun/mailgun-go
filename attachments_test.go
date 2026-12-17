@@ -30,7 +30,7 @@ func TestMultipleAttachments(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	var ctx = context.Background()
+	ctx := t.Context()
 
 	m := mailgun.NewMessage(testDomain, "root@"+testDomain, "Subject", "Text Body", "attachment@"+testDomain)
 
@@ -44,7 +44,7 @@ func TestMultipleAttachments(t *testing.T) {
 	id := strings.Trim(resp.ID, "<>")
 	t.Logf("New Email: %s ID: %s\n", resp.Message, id)
 
-	e, err := findAcceptedMessage(mg, id)
+	e, err := findAcceptedMessage(ctx, mg, id)
 	require.NoError(t, err)
 	require.NotNil(t, e)
 
@@ -56,11 +56,11 @@ func TestMultipleAttachments(t *testing.T) {
 	}
 }
 
-func findAcceptedMessage(mg mailgun.Mailgun, id string) (*events.Accepted, error) {
+func findAcceptedMessage(ctx context.Context, mg mailgun.Mailgun, id string) (*events.Accepted, error) {
 	it := mg.ListEvents(testDomain, nil)
 
 	var page []events.Event
-	for it.Next(context.Background(), &page) {
+	for it.Next(ctx, &page) {
 		for _, event := range page {
 			if event.GetName() == events.EventAccepted && event.GetID() == id {
 				e, ok := event.(*events.Accepted)

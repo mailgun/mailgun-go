@@ -1,7 +1,6 @@
 package mailgun_test
 
 import (
-	"context"
 	"testing"
 
 	"github.com/mailgun/mailgun-go/v5"
@@ -19,7 +18,7 @@ func TestCreateInboxPlacementTest(t *testing.T) {
 		From:    "test@example.com",
 		Subject: "test subject",
 	}
-	got, err := mg.CreateInboxPlacementTest(context.Background(), opts)
+	got, err := mg.CreateInboxPlacementTest(t.Context(), opts)
 	require.NoError(t, err)
 
 	assert.Equal(t, "result-id", got.ResultID)

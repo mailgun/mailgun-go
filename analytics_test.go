@@ -1,7 +1,6 @@
 package mailgun_test
 
 import (
-	"context"
 	"testing"
 
 	"github.com/mailgun/mailgun-go/v5"
@@ -65,7 +64,7 @@ func TestListMetrics(t *testing.T) {
 	require.NoError(t, err)
 
 	var page mtypes.MetricsResponse
-	ctx := context.Background()
+	ctx := t.Context()
 	more := it.Next(ctx, &page)
 	require.Nil(t, it.Err())
 	assert.False(t, more)

@@ -1,7 +1,6 @@
 package mailgun_test
 
 import (
-	"context"
 	"fmt"
 	"net/http"
 	"os"
@@ -19,7 +18,7 @@ func TestGetBounces(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	it := mg.ListBounces(testDomain, nil)
 
 	var page []mtypes.Bounce
@@ -36,7 +35,7 @@ func TestGetSingleBounce(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	exampleEmail := fmt.Sprintf("%s@%s", strings.ToLower(randomString(64, "")),
 		os.Getenv("MG_DOMAIN"))
 	_, err = mg.GetBounce(ctx, testDomain, exampleEmail)
@@ -52,7 +51,7 @@ func TestAddDelBounces(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	findBounce := func(address string) bool {
 		it := mg.ListBounces(testDomain, nil)
@@ -112,7 +111,7 @@ func TestAddDelBounceList(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	findBounce := func(address string) bool {
 		it := mg.ListBounces(testDomain, nil)

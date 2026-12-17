@@ -1,7 +1,6 @@
 package mailgun
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -76,7 +75,7 @@ func TestHTTPClient_do(t *testing.T) {
 				r.addHeader(k, v)
 			}
 
-			resp, err := c.do(context.Background(), r, tt.method, tt.payload)
+			resp, err := c.do(t.Context(), r, tt.method, tt.payload)
 			require.NoError(t, err)
 			require.NotNil(t, got)
 			assert.Equal(t, http.StatusOK, resp.Code)
@@ -119,11 +118,11 @@ func TestHTTPClient_getResponseFromJSON(t *testing.T) {
 	var got struct {
 		Message string `json:"message"`
 	}
-	err := c.getResponseFromJSON(context.Background(), newHTTPRequest(srv.URL+"/ok"), &got)
+	err := c.getResponseFromJSON(t.Context(), newHTTPRequest(srv.URL+"/ok"), &got)
 	require.NoError(t, err)
 	assert.Equal(t, "hello", got.Message)
 
-	err = c.getResponseFromJSON(context.Background(), newHTTPRequest(srv.URL+"/fail"), &got)
+	err = c.getResponseFromJSON(t.Context(), newHTTPRequest(srv.URL+"/fail"), &got)
 	assert.Equal(t, http.StatusBadRequest, GetStatusFromErr(err))
 }
 
