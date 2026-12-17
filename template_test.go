@@ -60,6 +60,8 @@ func TestTemplateCRUD(t *testing.T) {
 	// Update the description
 	tmpl.Description = UpdatedDesc
 	require.NoError(t, mg.UpdateTemplate(ctx, testDomain, &tmpl))
+	assert.Equal(t, strings.ToLower(Name), tmpl.Name)
+	assert.Equal(t, UpdatedDesc, tmpl.Description)
 
 	// Ensure update took
 	updated, err := mg.GetTemplate(ctx, testDomain, tmpl.Name)
