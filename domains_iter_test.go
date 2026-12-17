@@ -1,6 +1,7 @@
 package mailgun_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/mailgun/mailgun-go/v5"
@@ -43,7 +44,7 @@ func TestListDomainsIter_Pagination(t *testing.T) {
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() {
-		require.NoError(t, mg.DeleteDomain(t.Context(), "example.com"))
+		require.NoError(t, mg.DeleteDomain(context.Background(), "example.com"))
 	})
 
 	var (
