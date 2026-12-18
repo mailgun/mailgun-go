@@ -831,10 +831,10 @@ func addMessageVariables(dst *FormDataPayload, src Message) error {
 	}
 	if src.TemplateVariables() != nil {
 		variableString, err := json.Marshal(src.TemplateVariables())
-		if err == nil {
-			// the map was marshaled as JSON so add it
-			dst.addValue("h:X-Mailgun-Variables", string(variableString))
+		if err != nil {
+			return err
 		}
+		dst.addValue("h:X-Mailgun-Variables", string(variableString))
 	}
 	if src.RecipientVariables() != nil {
 		j, err := json.Marshal(src.RecipientVariables())
