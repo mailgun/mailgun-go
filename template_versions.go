@@ -2,20 +2,27 @@ package mailgun
 
 import (
 	"context"
+	"errors"
 	"strconv"
 
 	"github.com/mailgun/mailgun-go/v5/mtypes"
 )
 
 // AddTemplateVersion adds a template version to a template
+//
+// TODO(v6): template version is not optional, so it should be a value not a pointer: `template mtypes.Template`.
 func (mg *Client) AddTemplateVersion(ctx context.Context, domain, templateName string, version *mtypes.TemplateVersion) error {
+	if version == nil {
+		return errors.New("template version cannot be nil")
+	}
+
 	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, templatesEndpoint, domain) + "/" + templateName + "/versions")
 
 	payload := newUrlEncodedPayload()
 	payload.addValue("template", version.Template)
 
 	if version.Tag != "" {
-		payload.addValue("tag", string(version.Tag))
+		payload.addValue("tag", version.Tag)
 	}
 	if version.Engine != "" {
 		payload.addValue("engine", string(version.Engine))
@@ -31,6 +38,7 @@ func (mg *Client) AddTemplateVersion(ctx context.Context, domain, templateName s
 	if err := mg.c.postResponseFromJSON(ctx, r, payload, &resp); err != nil {
 		return err
 	}
+	// TODO(v6): this is redundant, remove:
 	*version = resp.Item.Version
 	return nil
 }

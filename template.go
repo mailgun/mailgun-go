@@ -59,7 +59,12 @@ func (mg *Client) GetTemplate(ctx context.Context, domain, name string) (mtypes.
 //
 // TODO(v6): template is not optional, so it should be a value not a pointer: `template mtypes.Template`.
 func (mg *Client) UpdateTemplate(ctx context.Context, domain string, template *mtypes.Template) error {
+	if template == nil {
+		return errors.New("template cannot be nil")
+	}
+
 	if template.Name == "" {
+		// TODO(v6): remove "UpdateTemplate()", caller already knows that.
 		return errors.New("UpdateTemplate() Template.Name cannot be empty")
 	}
 
@@ -76,10 +81,13 @@ func (mg *Client) UpdateTemplate(ctx context.Context, domain string, template *m
 	if err != nil {
 		return err
 	}
+
+	// TODO(v6): this is redundant, remove:
 	// The reply only carries the template name, so keep the caller's other fields.
 	if resp.Item.Name != "" {
 		template.Name = resp.Item.Name
 	}
+
 	return nil
 }
 
