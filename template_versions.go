@@ -10,7 +10,7 @@ import (
 
 // AddTemplateVersion adds a template version to a template
 //
-// TODO(v6): template version is not optional, so it should be a value not a pointer: `template mtypes.Template`.
+// TODO(v6): template version is not optional, so it should be a value not a pointer: `version mtypes.TemplateVersion`.
 func (mg *Client) AddTemplateVersion(ctx context.Context, domain, templateName string, version *mtypes.TemplateVersion) error {
 	if version == nil {
 		return errors.New("template version cannot be nil")
