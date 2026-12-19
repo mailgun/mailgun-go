@@ -832,7 +832,7 @@ func addMessageVariables(dst *FormDataPayload, src Message) error {
 	if src.TemplateVariables() != nil {
 		variableString, err := json.Marshal(src.TemplateVariables())
 		if err != nil {
-			return err
+			return fmt.Errorf("invalid TemplateVariables: %w", err)
 		}
 		dst.addValue("h:X-Mailgun-Variables", string(variableString))
 	}
