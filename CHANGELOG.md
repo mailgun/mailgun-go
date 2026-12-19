@@ -5,6 +5,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Changes
+### [5.22.5] - 2026-12-19
+#### Changed
+* mocks: fix credential delete and subaccount enable/disable by @jackpenna7-lab in https://github.com/mailgun/mailgun-go/pull/566
+* Switch tests to t.Context() by @vtopc in https://github.com/mailgun/mailgun-go/pull/568
+* UpdateTemplate: always send description and keep caller's fields by @jackpenna7-lab in https://github.com/mailgun/mailgun-go/pull/567
+* UpdateTemplate() and AddTemplateVersion() could panic if passing empty "template" by @vtopc in https://github.com/mailgun/mailgun-go/pull/570
+
+**Full Changelog**: https://github.com/mailgun/mailgun-go/compare/v5.22.4...v5.22.5
+
 ### [5.22.4] - 2026-12-12
 #### Changed
 * Invalid RateLimitedError.ResetAt (X-RateLimit-Reset header) by @vtopc in https://github.com/mailgun/mailgun-go/pull/563
