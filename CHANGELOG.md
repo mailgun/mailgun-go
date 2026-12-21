@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Changes
+### [5.22.6] - 2026-12-21
+#### Changed
+* fix: propagate template variable serialization errors before sending by @emailshelp in https://github.com/mailgun/mailgun-go/pull/569
+* Bump peter-evans/create-pull-request from 8.1.3 to 8.1.4 in the github-actions group by @dependabot[bot] in https://github.com/mailgun/mailgun-go/pull/572
+
+**Full Changelog**: https://github.com/mailgun/mailgun-go/compare/v5.22.5...v5.22.6
+
 ### [5.22.5] - 2026-12-19
 #### Changed
 * mocks: fix credential delete and subaccount enable/disable by @jackpenna7-lab in https://github.com/mailgun/mailgun-go/pull/566
