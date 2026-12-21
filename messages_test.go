@@ -3,6 +3,7 @@ package mailgun_test
 import (
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -416,6 +417,31 @@ func TestSendMGMessageVariables(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, exampleMessage, resp.Message)
 	assert.Equal(t, exampleID, resp.ID)
+}
+
+func TestSendMGTemplateVariablesMarshalError(t *testing.T) {
+	const (
+		exampleDomain = "testDomain"
+		toUser        = "test@test.com"
+	)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		assert.Fail(t, "request must not be sent")
+		fmt.Fprint(w, `{"message":"Queued. Thank you.", "id":"<id@example.com>"}`)
+	}))
+	defer srv.Close()
+
+	mg := mailgun.NewMailgun(exampleAPIKey)
+	err := mg.SetAPIBase(srv.URL)
+	require.NoError(t, err)
+
+	m := mailgun.NewMessage(exampleDomain, fromUser, exampleSubject, exampleText, toUser)
+	err = m.AddTemplateVariable("link", "https://example.com/reset")
+	require.NoError(t, err)
+	err = m.AddTemplateVariable("amount", math.NaN())
+	require.NoError(t, err)
+
+	_, err = mg.Send(t.Context(), m)
+	require.ErrorContains(t, err, "unsupported value")
 }
 
 func TestAddRecipientsError(t *testing.T) {
