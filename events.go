@@ -199,7 +199,6 @@ type EventPoller struct {
 //	}
 func (mg *Client) PollEvents(domain string, opts *ListEventOptions) *EventPoller {
 	now := time.Now()
-	// Work on a copy: opts may be nil, and the caller's struct must not change
 	var o ListEventOptions
 	if opts != nil {
 		o = *opts
