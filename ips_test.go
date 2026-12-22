@@ -1,7 +1,6 @@
 package mailgun_test
 
 import (
-	"context"
 	"testing"
 
 	"github.com/mailgun/mailgun-go/v5"
@@ -15,7 +14,7 @@ func TestListIPs(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	list, err := mg.ListIPs(ctx, false, false)
 	require.NoError(t, err)
 	require.Len(t, list, 3)
@@ -35,7 +34,7 @@ func TestDomainIPs(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	err = mg.AddDomainIP(ctx, testDomain, "192.172.1.1")
 	require.NoError(t, err)
 
@@ -59,7 +58,7 @@ func TestListIPDomains(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	it := mg.ListIPDomains("192.172.1.1", nil)
 	var page []mtypes.DomainIPs

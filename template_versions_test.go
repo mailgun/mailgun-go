@@ -1,7 +1,6 @@
 package mailgun_test
 
 import (
-	"context"
 	"testing"
 
 	"github.com/mailgun/mailgun-go/v5"
@@ -15,7 +14,7 @@ func TestTemplateVersionsCRUD(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	findVersion := func(templateName, tag string) bool {
 		it := mg.ListTemplateVersions(testDomain, templateName, nil)

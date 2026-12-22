@@ -1,9 +1,9 @@
 package mailgun_test
 
 import (
-	"context"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -55,7 +55,7 @@ func TestSendMGPlain(t *testing.T) {
 		mg, err := mailgun.NewMailgunFromEnv()
 		require.NoError(t, err)
 
-		ctx := context.Background()
+		ctx := t.Context()
 		m := mailgun.NewMessage(fromUser, exampleSubject, exampleText, toUser)
 		resp, err := mg.Send(ctx, m)
 		require.NoError(t, err)
@@ -73,7 +73,7 @@ func TestSendMGPlainWithTracking(t *testing.T) {
 		mg, err := mailgun.NewMailgunFromEnv()
 		require.NoError(t, err)
 
-		ctx := context.Background()
+		ctx := t.Context()
 		m := mailgun.NewMessage(fromUser, exampleSubject, exampleText, toUser)
 		m.SetTracking(true)
 		resp, err := mg.Send(ctx, m)
@@ -92,7 +92,7 @@ func TestSendMGPlainAt(t *testing.T) {
 		mg, err := mailgun.NewMailgunFromEnv()
 		require.NoError(t, err)
 
-		ctx := context.Background()
+		ctx := t.Context()
 		m := mailgun.NewMessage(fromUser, exampleSubject, exampleText, toUser)
 		m.SetDeliveryTime(time.Now().Add(5 * time.Minute))
 		resp, err := mg.Send(ctx, m)
@@ -111,7 +111,7 @@ func TestSendMGSTO(t *testing.T) {
 		mg, err := mailgun.NewMailgunFromEnv()
 		require.NoError(t, err)
 
-		ctx := context.Background()
+		ctx := t.Context()
 		m := mailgun.NewMessage(fromUser, exampleSubject, exampleText, toUser)
 		err = m.SetSTOPeriod("24h")
 		require.NoError(t, err)
@@ -131,7 +131,7 @@ func TestSendMGHtml(t *testing.T) {
 		mg, err := mailgun.NewMailgunFromEnv()
 		require.NoError(t, err)
 
-		ctx := context.Background()
+		ctx := t.Context()
 		m := mailgun.NewMessage(fromUser, exampleSubject, exampleText, toUser)
 		m.SetHTML(exampleHtml)
 		resp, err := mg.Send(ctx, m)
@@ -150,7 +150,7 @@ func TestSendMGAMPHtml(t *testing.T) {
 		mg, err := mailgun.NewMailgunFromEnv()
 		require.NoError(t, err)
 
-		ctx := context.Background()
+		ctx := t.Context()
 		m := mailgun.NewMessage(fromUser, exampleSubject, exampleText, toUser)
 		m.SetHTML(exampleHtml)
 		m.SetAmpHTML(exampleAMPHtml)
@@ -170,7 +170,7 @@ func TestSendMGTracking(t *testing.T) {
 		mg, err := mailgun.NewMailgunFromEnv()
 		require.NoError(t, err)
 
-		ctx := context.Background()
+		ctx := t.Context()
 		m := mailgun.NewMessage(fromUser, exampleSubject, exampleText+"Tracking!\n", toUser)
 		m.SetTracking(false)
 		resp, err := mg.Send(ctx, m)
@@ -189,7 +189,7 @@ func TestSendMGTrackingClicksHtmlOnly(t *testing.T) {
 		mg, err := mailgun.NewMailgunFromEnv()
 		require.NoError(t, err)
 
-		ctx := context.Background()
+		ctx := t.Context()
 		m := mailgun.NewMessage(fromUser, exampleSubject, exampleText, toUser)
 		m.SetHTML(exampleHtml)
 		options := mailgun.TrackingOptions{
@@ -214,7 +214,7 @@ func TestSendMGTag(t *testing.T) {
 		mg, err := mailgun.NewMailgunFromEnv()
 		require.NoError(t, err)
 
-		ctx := context.Background()
+		ctx := t.Context()
 		m := mailgun.NewMessage(fromUser, exampleSubject, exampleText+"Tags Galore!\n", toUser)
 		err = m.AddTag("FooTag")
 		require.NoError(t, err)
@@ -238,7 +238,7 @@ func TestSendMGMIME(t *testing.T) {
 		mg, err := mailgun.NewMailgunFromEnv()
 		require.NoError(t, err)
 
-		ctx := context.Background()
+		ctx := t.Context()
 		m := mailgun.NewMIMEMessage(os.Getenv("MG_DOMAIN"), io.NopCloser(strings.NewReader(exampleMime)), toUser)
 		resp, err := mg.Send(ctx, m)
 		require.NoError(t, err)
@@ -276,7 +276,7 @@ func TestSendMGBatchRecipientVariables(t *testing.T) {
 		mg, err := mailgun.NewMailgunFromEnv()
 		require.NoError(t, err)
 
-		ctx := context.Background()
+		ctx := t.Context()
 		m := mailgun.NewMessage(os.Getenv("MG_DOMAIN"), fromUser, exampleSubject, templateText)
 		err = m.AddRecipientAndVariables(toUser, map[string]any{
 			"name":  "Joe Cool Example",
@@ -313,7 +313,7 @@ func TestSendMGOffline(t *testing.T) {
 	err := mg.SetAPIBase(srv.URL)
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	m := mailgun.NewMessage(exampleDomain, fromUser, exampleSubject, exampleText, toUser)
 	resp, err := mg.Send(ctx, m)
@@ -348,7 +348,7 @@ func TestSendMGSeparateDomain(t *testing.T) {
 	err := mg.SetAPIBase(srv.URL)
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	m := mailgun.NewMessage(exampleDomain, fromUser, exampleSubject, exampleText, toUser)
 	m.AddDomain(signingDomain)
 
@@ -413,10 +413,35 @@ func TestSendMGMessageVariables(t *testing.T) {
 	err = m.AddTemplateVariable("templateVariable", exampleTemplateVariable)
 	require.NoError(t, err)
 
-	resp, err := mg.Send(context.Background(), m)
+	resp, err := mg.Send(t.Context(), m)
 	require.NoError(t, err)
 	assert.Equal(t, exampleMessage, resp.Message)
 	assert.Equal(t, exampleID, resp.ID)
+}
+
+func TestSendMGTemplateVariablesMarshalError(t *testing.T) {
+	const (
+		exampleDomain = "testDomain"
+		toUser        = "test@test.com"
+	)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		assert.Fail(t, "request must not be sent")
+		fmt.Fprint(w, `{"message":"Queued. Thank you.", "id":"<id@example.com>"}`)
+	}))
+	defer srv.Close()
+
+	mg := mailgun.NewMailgun(exampleAPIKey)
+	err := mg.SetAPIBase(srv.URL)
+	require.NoError(t, err)
+
+	m := mailgun.NewMessage(exampleDomain, fromUser, exampleSubject, exampleText, toUser)
+	err = m.AddTemplateVariable("link", "https://example.com/reset")
+	require.NoError(t, err)
+	err = m.AddTemplateVariable("amount", math.NaN())
+	require.NoError(t, err)
+
+	_, err = mg.Send(t.Context(), m)
+	require.ErrorContains(t, err, "unsupported value")
 }
 
 func TestAddRecipientsError(t *testing.T) {
@@ -471,7 +496,7 @@ func TestSendDomainError(t *testing.T) {
 	defer srv.Close()
 
 	for _, c := range cases {
-		ctx := context.Background()
+		ctx := t.Context()
 		mg := mailgun.NewMailgun(exampleAPIKey)
 		err := mg.SetAPIBase(srv.URL)
 		require.NoError(t, err)
@@ -504,7 +529,7 @@ func TestSendEOFError(t *testing.T) {
 	require.NoError(t, err)
 
 	m := mailgun.NewMessage(exampleDomain, fromUser, exampleSubject, exampleText, toUser)
-	_, err = mg.Send(context.Background(), m)
+	_, err = mg.Send(t.Context(), m)
 	require.NotNil(t, err)
 	// TODO(vtopc): do not compare strings, use errors.Is or errors.As:
 	require.Contains(t, err.Error(), "remote server prematurely closed connection: Post ")
@@ -531,19 +556,19 @@ func TestHasRecipient(t *testing.T) {
 
 	// No recipient
 	m := mailgun.NewMessage(exampleDomain, fromUser, exampleSubject, exampleText)
-	_, err = mg.Send(context.Background(), m)
+	_, err = mg.Send(t.Context(), m)
 	require.EqualError(t, err, "message not valid")
 
 	// Provided Bcc
 	m = mailgun.NewMessage(exampleDomain, fromUser, exampleSubject, exampleText)
 	m.AddBCC(recipient)
-	_, err = mg.Send(context.Background(), m)
+	_, err = mg.Send(t.Context(), m)
 	require.NoError(t, err)
 
 	// Provided cc
 	m = mailgun.NewMessage(exampleDomain, fromUser, exampleSubject, exampleText)
 	m.AddCC(recipient)
-	_, err = mg.Send(context.Background(), m)
+	_, err = mg.Send(t.Context(), m)
 	require.NoError(t, err)
 }
 
@@ -569,11 +594,11 @@ func TestResendStored(t *testing.T) {
 	err := mg.SetAPIBase(srv.URL)
 	require.NoError(t, err)
 
-	_, err = mg.ReSend(context.Background(), srv.URL+"/v3/some-url")
+	_, err = mg.ReSend(t.Context(), srv.URL+"/v3/some-url")
 	require.NotNil(t, err)
 	require.EqualError(t, err, "must provide at least one recipient")
 
-	resp, err := mg.ReSend(context.Background(), srv.URL+"/v3/some-url", toUser)
+	resp, err := mg.ReSend(t.Context(), srv.URL+"/v3/some-url", toUser)
 	require.NoError(t, err)
 	assert.Equal(t, exampleMessage, resp.Message)
 	assert.Equal(t, exampleID, resp.ID)
@@ -603,7 +628,7 @@ func TestAddOverrideHeader(t *testing.T) {
 	require.NoError(t, err)
 	mg.AddOverrideHeader("Host", "example.com")
 	mg.AddOverrideHeader("CustomHeader", "custom-value")
-	ctx := context.Background()
+	ctx := t.Context()
 
 	m := mailgun.NewMessage(exampleDomain, fromUser, exampleSubject, exampleText, toUser)
 	m.SetRequireTLS(true)
@@ -641,7 +666,7 @@ func TestOnBehalfOfSubaccount(t *testing.T) {
 	mg.AddOverrideHeader("Host", "example.com")
 	mg.AddOverrideHeader("CustomHeader", "custom-value")
 	mg.SetOnBehalfOfSubaccount("mailgun.subaccount")
-	ctx := context.Background()
+	ctx := t.Context()
 
 	m := mailgun.NewMessage(exampleDomain, fromUser, exampleSubject, exampleText, toUser)
 	m.SetRequireTLS(true)
@@ -679,7 +704,7 @@ func TestSendTLSOptions(t *testing.T) {
 	err := mg.SetAPIBase(srv.URL)
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	m := mailgun.NewMessage(exampleDomain, fromUser, exampleSubject, exampleText, toUser)
 	m.SetRequireTLS(true)
@@ -711,7 +736,7 @@ func TestSendTemplate(t *testing.T) {
 	err := mg.SetAPIBase(srv.URL)
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	m := mailgun.NewMessage(exampleDomain, fromUser, exampleSubject, "", toUser)
 	m.SetTemplate(templateName)
@@ -746,7 +771,7 @@ func TestSendTemplateOptions(t *testing.T) {
 	err := mg.SetAPIBase(srv.URL)
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	m := mailgun.NewMessage(exampleDomain, fromUser, exampleSubject, "", toUser)
 	m.SetTemplate(templateName)

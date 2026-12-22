@@ -1,7 +1,6 @@
 package mailgun_test
 
 import (
-	"context"
 	"testing"
 
 	"github.com/mailgun/mailgun-go/v5"
@@ -16,7 +15,7 @@ func TestListIPWarmups(t *testing.T) {
 
 	iter := mg.ListIPWarmups()
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	var page []mtypes.IPWarmup
 	var count int
@@ -35,7 +34,7 @@ func TestGetIPWarmup(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	detail, err := mg.GetIPWarmup(ctx, "1.0.0.1")
 	require.NoError(t, err)
 	require.Len(t, detail.StageHistory, 2)
@@ -47,7 +46,7 @@ func TestCreateIPWarmup(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	require.NoError(t, mg.CreateIPWarmup(ctx, "1.0.0.1"))
 }
 
@@ -56,6 +55,6 @@ func TestDeleteIPWarmup(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	require.NoError(t, mg.DeleteIPWarmup(ctx, "1.0.0.1"))
 }

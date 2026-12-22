@@ -64,8 +64,17 @@ type DNSRecord struct {
 }
 
 type GetDomainResponse struct {
-	Domain                     Domain      `json:"domain"`
-	ReceivingDNSRecords        []DNSRecord `json:"receiving_dns_records"`
-	SendingDNSRecords          []DNSRecord `json:"sending_dns_records"`
-	UseAutomaticSenderSecurity bool        `json:"use_automatic_sender_security"`
+	Domain              Domain      `json:"domain"`
+	ReceivingDNSRecords []DNSRecord `json:"receiving_dns_records"`
+	SendingDNSRecords   []DNSRecord `json:"sending_dns_records"`
+	// Deprecated: use Domain.UseAutomaticSenderSecurity instead.
+	//
+	// TODO(v6): remove this field in a future release.
+	UseAutomaticSenderSecurity bool `json:"use_automatic_sender_security"`
+}
+
+// Backfill temporarily backfills the deprecated UseAutomaticSenderSecurity field.
+// TODO(v6): remove this in a future release.
+func (d *GetDomainResponse) Backfill() {
+	d.UseAutomaticSenderSecurity = d.Domain.UseAutomaticSenderSecurity
 }

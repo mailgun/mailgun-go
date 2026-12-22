@@ -8,7 +8,8 @@ import (
 	"time"
 )
 
-const rateLimitResetHeader = "X-RateLimit-Reset"
+// https://documentation.mailgun.com/docs/mailgun/api-reference/api-overview#rate-limits
+const rateLimitResetHeader = "X-Ratelimit-Reset"
 
 // UnexpectedResponseError this error will be returned whenever a Mailgun API returns an error response.
 // Your application can check the Actual field to see the actual HTTP response code returned.
@@ -66,10 +67,11 @@ func newError(method, url string, expected []int, got *httpResponse) error {
 	if apiErr.Actual == http.StatusTooManyRequests {
 		ret := &RateLimitedError{Err: apiErr}
 
-		if reset := got.Header.Get(rateLimitResetHeader); reset != "" {
+		reset := got.Header.Get(rateLimitResetHeader)
+		if reset != "" {
 			f, err := strconv.ParseFloat(reset, 64)
 			if err == nil {
-				t := time.Unix(int64(f), 0).UTC()
+				t := time.UnixMilli(int64(f)).UTC()
 				ret.ResetAt = &t
 			}
 		}

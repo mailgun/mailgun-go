@@ -1,7 +1,6 @@
 package mailgun_test
 
 import (
-	"context"
 	"testing"
 
 	"github.com/mailgun/mailgun-go/v5"
@@ -13,7 +12,7 @@ func TestListAPIKeys(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	list, err := mg.ListAPIKeys(ctx, nil)
 	require.NoError(t, err)
 	require.Len(t, list, 2)
@@ -24,7 +23,7 @@ func TestCreateAPIKeys(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	key, err := mg.CreateAPIKey(ctx, "basic", nil)
 	require.NoError(t, err)
 	require.Equal(t, "1", key.ID)
@@ -36,7 +35,7 @@ func TestDeleteAPIKey(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	err = mg.DeleteAPIKey(ctx, "1")
 	require.NoError(t, err)
 }
@@ -46,7 +45,7 @@ func TestRegeneratePublicAPIKey(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	resp, err := mg.RegeneratePublicAPIKey(ctx)
 	require.NoError(t, err)
 	require.Equal(t, "public-1", resp.Key)

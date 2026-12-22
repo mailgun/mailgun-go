@@ -3,7 +3,6 @@
 package mailgun_test
 
 import (
-	"context"
 	"net/http"
 	"os"
 	"testing"
@@ -26,7 +25,7 @@ func TestIntegrationWebhooksCRUD(t *testing.T) {
 	require.NotEmpty(t, domain)
 
 	const name = "permanent_fail"
-	ctx := context.Background()
+	ctx := t.Context()
 	urls := []string{"https://example.com/1", "https://example.com/2"}
 
 	err = mg.DeleteWebhook(ctx, domain, name)

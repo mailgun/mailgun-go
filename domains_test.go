@@ -1,7 +1,6 @@
 package mailgun_test
 
 import (
-	"context"
 	"net/http"
 	"testing"
 
@@ -16,7 +15,7 @@ func TestListDomains(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	it := mg.ListDomains(nil)
 	var page []mtypes.Domain
@@ -35,7 +34,7 @@ func TestGetSingleDomain(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	var page []mtypes.Domain
 	for p, err := range mg.ListDomainsIter(ctx, nil) {
@@ -45,18 +44,21 @@ func TestGetSingleDomain(t *testing.T) {
 	}
 	require.NotEmpty(t, page)
 
-	dr, err := mg.GetDomain(ctx, page[0].Name, nil)
+	got, err := mg.GetDomain(ctx, page[0].Name, nil)
 	require.NoError(t, err)
-	require.True(t, len(dr.ReceivingDNSRecords) != 0)
-	require.True(t, len(dr.SendingDNSRecords) != 0)
+	require.True(t, len(got.ReceivingDNSRecords) != 0)
+	require.True(t, len(got.SendingDNSRecords) != 0)
 
-	t.Logf("TestGetSingleDomain: %#v\n", dr)
-	for _, rxd := range dr.ReceivingDNSRecords {
+	t.Logf("TestGetSingleDomain: %#v\n", got)
+	for _, rxd := range got.ReceivingDNSRecords {
 		t.Logf("TestGetSingleDomains:   %#v\n", rxd)
 	}
-	for _, txd := range dr.SendingDNSRecords {
+	for _, txd := range got.SendingDNSRecords {
 		t.Logf("TestGetSingleDomains:   %#v\n", txd)
 	}
+	assert.True(t, got.Domain.UseAutomaticSenderSecurity)
+	//nolint:staticcheck // SA1019: deprecated for users, not for tests
+	assert.True(t, got.UseAutomaticSenderSecurity) // TODO(v6): remove this in v6
 }
 
 func TestGetSingleDomainNotExist(t *testing.T) {
@@ -64,7 +66,7 @@ func TestGetSingleDomainNotExist(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	_, err = mg.GetDomain(ctx, "unknown.domain", nil)
 	if err == nil {
 		t.Fatal("Did not expect a domain to exist")
@@ -79,7 +81,7 @@ func TestAddUpdateDeleteDomain(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// First, we need to add the domain.
 	_, err = mg.CreateDomain(ctx, "mx.mailgun.test",
@@ -100,10 +102,13 @@ func TestDomainVerify(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
-	_, err = mg.VerifyDomain(ctx, testDomain)
+	got, err := mg.VerifyDomain(ctx, testDomain)
 	require.NoError(t, err)
+	assert.True(t, got.Domain.UseAutomaticSenderSecurity)
+	//nolint:staticcheck // SA1019: deprecated for users, not for tests
+	assert.True(t, got.UseAutomaticSenderSecurity) // TODO(v6): remove this in v6
 }
 
 func TestCreateDomainWithExtendedOptions(t *testing.T) {
@@ -111,7 +116,7 @@ func TestCreateDomainWithExtendedOptions(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Test creating domain with all extended options
 	messageTTL := 86400
@@ -167,7 +172,7 @@ func TestUpdateDomainWithExtendedOptions(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// First create a domain
 	_, err = mg.CreateDomain(ctx, "update-extended.mailgun.test",

@@ -5,6 +5,51 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Changes
+### [5.22.6] - 2026-12-21
+#### Changed
+* fix: propagate template variable serialization errors before sending by @emailshelp in https://github.com/mailgun/mailgun-go/pull/569
+* Bump peter-evans/create-pull-request from 8.1.3 to 8.1.4 in the github-actions group by @dependabot[bot] in https://github.com/mailgun/mailgun-go/pull/572
+
+**Full Changelog**: https://github.com/mailgun/mailgun-go/compare/v5.22.5...v5.22.6
+
+### [5.22.5] - 2026-12-19
+#### Changed
+* mocks: fix credential delete and subaccount enable/disable by @jackpenna7-lab in https://github.com/mailgun/mailgun-go/pull/566
+* Switch tests to t.Context() by @vtopc in https://github.com/mailgun/mailgun-go/pull/568
+* UpdateTemplate: always send description and keep caller's fields by @jackpenna7-lab in https://github.com/mailgun/mailgun-go/pull/567
+* UpdateTemplate() and AddTemplateVersion() could panic if passing empty "template" by @vtopc in https://github.com/mailgun/mailgun-go/pull/570
+
+**Full Changelog**: https://github.com/mailgun/mailgun-go/compare/v5.22.4...v5.22.5
+
+### [5.22.4] - 2026-12-12
+#### Changed
+* Invalid RateLimitedError.ResetAt (X-RateLimit-Reset header) by @vtopc in https://github.com/mailgun/mailgun-go/pull/563
+
+
+**Full Changelog**: https://github.com/mailgun/mailgun-go/compare/v5.22.3...v5.22.4
+
+### [5.22.3] - 2026-12-12
+#### Changed
+* GetDomainResponse has a top-level UseAutomaticSenderSecurity that the API response doesn't have (VerifyDomain and VerifyAndReturnDomain) by @vtopc in https://github.com/mailgun/mailgun-go/pull/561
+* Fix alerts endpoints by @vtopc in https://github.com/mailgun/mailgun-go/pull/562
+
+
+**Full Changelog**: https://github.com/mailgun/mailgun-go/compare/v5.22.2...v5.22.3
+
+### [5.22.2] - 2026-12-11
+#### Changed
+* GetDomainResponse has a top-level UseAutomaticSenderSecurity that the API response don't have (GetDomain) by @vtopc in https://github.com/mailgun/mailgun-go/pull/559
+
+
+**Full Changelog**: https://github.com/mailgun/mailgun-go/compare/v5.22.1...v5.22.2
+
+### [5.22.1] - 2026-12-11
+#### Changed
+* GetDomainResponse has a top-level UseAutomaticSenderSecurity that the API response doesn't have by @vtopc in https://github.com/mailgun/mailgun-go/pull/557
+
+
+**Full Changelog**: https://github.com/mailgun/mailgun-go/compare/v5.22.0...v5.22.1
+
 ### [5.22.0] - 2026-12-10
 #### Changed
 * Refactor HTTP client: pass X-Mailgun-On-Behalf-Of header to all calls by @vtopc in https://github.com/mailgun/mailgun-go/pull/554

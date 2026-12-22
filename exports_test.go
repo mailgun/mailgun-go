@@ -1,7 +1,6 @@
 package mailgun_test
 
 import (
-	"context"
 	"testing"
 
 	"github.com/mailgun/mailgun-go/v5"
@@ -14,7 +13,7 @@ func TestExports(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	list, err := mg.ListExports(ctx, "")
 	require.NoError(t, err)
 	require.Len(t, list, 0)
@@ -42,7 +41,7 @@ func TestExportsLink(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	url, err := mg.GetExportLink(ctx, "12")
 	require.NoError(t, err)
 	require.Contains(t, url, "/some/s3/url")

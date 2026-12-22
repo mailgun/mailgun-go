@@ -20,7 +20,7 @@ func TestEventIteratorGetNext(t *testing.T) {
 	it := mg.ListEvents(testDomain, &mailgun.ListEventOptions{Limit: 5})
 
 	var firstPage, secondPage, previousPage []events.Event
-	var ctx = context.Background()
+	var ctx = t.Context()
 
 	require.True(t, it.Next(ctx, &firstPage))
 	require.NotEqual(t, "", it.Paging.Next)
@@ -75,7 +75,7 @@ func TestEventPoller(t *testing.T) {
 		PollInterval: time.Second * 4})
 
 	eventChan := make(chan events.Event, 1)
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	go func() {
 		// Poll until our email event arrives

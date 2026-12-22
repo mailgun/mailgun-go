@@ -108,7 +108,7 @@ func (ms *Server) deleteCredential(w http.ResponseWriter, r *http.Request) {
 	domain := chi.URLParam(r, "domain")
 
 	for i, credential := range ms.credentials {
-		if credential.Login == login || credential.Login == login+"@"+domain {
+		if credential.Login != login && credential.Login != login+"@"+domain {
 			continue
 		}
 

@@ -1,12 +1,13 @@
 package mailgun_test
 
 import (
-	"context"
 	"fmt"
+	"net/http"
 	"strings"
 	"testing"
 
 	"github.com/mailgun/mailgun-go/v5"
+	"github.com/mailgun/mailgun-go/v5/mocks"
 	"github.com/mailgun/mailgun-go/v5/mtypes"
 	"github.com/stretchr/testify/require"
 )
@@ -16,7 +17,7 @@ func TestGetCredentials(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	it := mg.ListCredentials(testDomain, nil)
 
 	var page []mtypes.Credential
@@ -38,8 +39,48 @@ func TestCreateDeleteCredentials(t *testing.T) {
 	randomID := strings.ToLower(randomString(16, "usr"))
 	randomLogin := fmt.Sprintf("%s@%s", randomID, testDomain)
 
-	ctx := context.Background()
+	ctx := t.Context()
 	require.NoError(t, mg.CreateCredential(ctx, testDomain, randomLogin, randomPassword))
 	require.NoError(t, mg.ChangeCredentialPassword(ctx, testDomain, randomID, randomString(16, "pw2")))
 	require.NoError(t, mg.DeleteCredential(ctx, testDomain, randomID))
+}
+
+func credentialLogins(t *testing.T, mg *mailgun.Client) []string {
+	t.Helper()
+
+	it := mg.ListCredentials(testDomain, nil)
+	var page []mtypes.Credential
+	var logins []string
+	for it.Next(t.Context(), &page) {
+		for _, credential := range page {
+			logins = append(logins, credential.Login)
+		}
+	}
+	require.NoError(t, it.Err())
+
+	return logins
+}
+
+func TestDeleteCredential(t *testing.T) {
+	// Use a separate mock server, because this test checks the full list of credentials.
+	ms := mocks.NewServer()
+	defer ms.Stop()
+
+	mg := mailgun.NewMailgun(testKey)
+	require.NoError(t, mg.SetAPIBase(ms.URL()))
+	ctx := t.Context()
+
+	require.NoError(t, mg.DeleteCredential(ctx, testDomain, "alice"))
+	require.Equal(t, []string{"bob"}, credentialLogins(t, mg))
+
+	// A credential stored as login@domain can be deleted by its login.
+	require.NoError(t, mg.CreateCredential(ctx, testDomain, "carol@"+testDomain, "password"))
+	require.NoError(t, mg.DeleteCredential(ctx, testDomain, "carol"))
+	require.Equal(t, []string{"bob"}, credentialLogins(t, mg))
+
+	err := mg.DeleteCredential(ctx, testDomain, "nobody")
+	var ure *mailgun.UnexpectedResponseError
+	require.ErrorAs(t, err, &ure)
+	require.Equal(t, http.StatusNotFound, ure.Actual)
+	require.Equal(t, []string{"bob"}, credentialLogins(t, mg))
 }

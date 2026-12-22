@@ -1,7 +1,6 @@
 package mailgun_test
 
 import (
-	"context"
 	"testing"
 
 	"github.com/mailgun/mailgun-go/v5"
@@ -16,7 +15,7 @@ func TestListAllDomainsKeys(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	it := mg.ListAllDomainsKeys(nil)
 	var page []mtypes.DomainKey
@@ -36,7 +35,7 @@ func TestCreateDomainKey(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Create Domain Key
 	domainKey, err := mg.CreateDomainKey(ctx, testDomain, testDkimSelector, &mailgun.CreateDomainKeyOptions{})
@@ -49,7 +48,7 @@ func TestCreateDomainKeyNilOptions(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	domainKey, err := mg.CreateDomainKey(ctx, testDomain, testDkimSelector, nil)
 	require.NoError(t, err)
@@ -61,7 +60,7 @@ func TestDeleteDomainKey(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Delete Domain Key
 	err = mg.DeleteDomainKey(ctx, testDomain, testDkimSelector)
@@ -73,7 +72,7 @@ func TestActivateDomainKey(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Deactivate Domain Key
 	err = mg.ActivateDomainKey(ctx, testDomain, testDkimSelector)
@@ -85,7 +84,7 @@ func TestListDomainKeys(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	it := mg.ListDomainKeys(testDomain)
 	var page []mtypes.DomainKey
@@ -99,7 +98,7 @@ func TestDeactivateDomainKey(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Deactivate Domain Key
 	err = mg.DeactivateDomainKey(ctx, testDomain, "gotest")
@@ -111,7 +110,7 @@ func TestUpdateDomainDkimAuthority(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Update Domain DKIM selector
 	_, err = mg.UpdateDomainDkimAuthority(ctx, testDomain, true)
@@ -123,7 +122,7 @@ func TestUpdateDomainDkimSelector(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Update Domain DKIM selector
 	err = mg.UpdateDomainDkimSelector(ctx, testDomain, "gotest")

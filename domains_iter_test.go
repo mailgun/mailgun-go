@@ -15,7 +15,7 @@ func TestListDomainsIter(t *testing.T) {
 	err := mg.SetAPIBase(server.URL())
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	var domains []mtypes.Domain
 	for page, err := range mg.ListDomainsIter(ctx, nil) {
@@ -35,7 +35,7 @@ func TestListDomainsIter_Pagination(t *testing.T) {
 	const limit = 1
 	wantDomains := []string{"mailgun.test", "example.com"}
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	_, err = mg.CreateDomain(ctx, "example.com", &mailgun.CreateDomainOptions{
 		SpamAction: mtypes.SpamActionTag,
@@ -67,7 +67,7 @@ func TestListDomainsIter_Error(t *testing.T) {
 	err := mg.SetAPIBase("http://localhost:9/invalid")
 	require.NoError(t, err)
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	var iterations int
 	for _, err := range mg.ListDomainsIter(ctx, nil) {
