@@ -75,7 +75,13 @@ func (mg *Client) UpdateTemplateVersion(ctx context.Context, domain, templateNam
 	if err != nil {
 		return err
 	}
-	*version = resp.Item.Version
+
+	// TODO(v6): this is redundant, remove:
+	// The documented reply only carries the version tag, so keep the caller's other fields.
+	if resp.Item.Version.Tag != "" {
+		version.Tag = resp.Item.Version.Tag
+	}
+
 	return nil
 }
 
