@@ -26,7 +26,7 @@ func (ms *Server) listAlerts(w http.ResponseWriter, _ *http.Request) {
 			{
 				Channel:   mtypes.AlertsEmailChannel,
 				EventType: "ip_listed",
-				ID:        ptr(uuid.New()),
+				ID:        new(uuid.New()),
 				Settings: mtypes.AlertsChannelSettings{
 					Emails: []string{"mail1@example.com", "mail2@example.com"},
 				},
@@ -34,9 +34,9 @@ func (ms *Server) listAlerts(w http.ResponseWriter, _ *http.Request) {
 			{
 				Channel:   mtypes.AlertsWebhookChannel,
 				EventType: "ip_delisted",
-				ID:        ptr(uuid.New()),
+				ID:        new(uuid.New()),
 				Settings: mtypes.AlertsChannelSettings{
-					URL: ptr("https://example.com/hook"),
+					URL: new("https://example.com/hook"),
 				},
 			},
 		},
@@ -57,6 +57,6 @@ func (ms *Server) addAlert(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	v.ID = ptr(alertID)
+	v.ID = new(alertID)
 	toJSON(w, v)
 }

@@ -412,7 +412,7 @@ func (mg *Client) SetAPIBase(address string) error {
 		return errors.New(`APIBase must not contain a query or fragment; SetAPIBase("https://host")`)
 	}
 
-	if !isHTTPURL(address) {
+	if !isHttpURL(address) {
 		return errors.New(`APIBase must be an http or https URL with a host; SetAPIBase("https://host")`)
 	}
 
@@ -493,10 +493,6 @@ func generateApiUrl(m Mailgun, version int, endpoint string) string {
 // formatMailgunTime translates a timestamp into a human-readable form.
 func formatMailgunTime(t time.Time) string {
 	return t.Format("Mon, 2 Jan 2006 15:04:05 -0700")
-}
-
-func ptr[T any](v T) *T {
-	return &v
 }
 
 // TODO(vtopc): remove boolToString and use strconv.FormatBool() directly.

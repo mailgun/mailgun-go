@@ -26,7 +26,7 @@ func (mg *Client) ListMonitoredDomains(opts ListMonitoredDomainsOptions) (*Monit
 	// TODO(vtopc): support opts.Domain
 
 	if opts.Limit == nil || *opts.Limit == 0 {
-		opts.Limit = ptr(10)
+		opts.Limit = new(10)
 	}
 
 	req := newHTTPRequest(generateApiUrl(mg, mtypes.InboxreadyDomainsVersion, mtypes.InboxreadyDomainsEndpoint))
