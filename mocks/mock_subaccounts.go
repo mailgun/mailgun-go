@@ -32,6 +32,9 @@ func (ms *Server) listSubaccounts(w http.ResponseWriter, r *http.Request) {
 
 	var list mtypes.ListSubaccountsResponse
 	for _, subaccount := range ms.subaccountList {
+		if enabled := r.FormValue("enabled"); enabled != "" && (enabled == "true") == (subaccount.Status == "disabled") {
+			continue
+		}
 		list.Items = append(list.Items, subaccount)
 	}
 

@@ -12,7 +12,8 @@ type ListSubaccountsOptions struct {
 	Limit     int
 	Skip      int
 	SortArray string
-	Enabled   bool
+	// Enabled filters by status: true or false; nil sends no filter.
+	Enabled *bool
 }
 
 type SubaccountsIterator struct {
@@ -23,7 +24,7 @@ type SubaccountsIterator struct {
 	offset    int
 	skip      int
 	sortArray string
-	enabled   bool
+	enabled   *bool
 	url       string
 	err       error
 }
@@ -32,7 +33,7 @@ type SubaccountsIterator struct {
 func (mg *Client) ListSubaccounts(opts *ListSubaccountsOptions) *SubaccountsIterator {
 	var limit, skip int
 	var sortArray string
-	var enabled bool
+	var enabled *bool
 	if opts != nil {
 		limit = opts.Limit
 		skip = opts.Skip
@@ -48,6 +49,7 @@ func (mg *Client) ListSubaccounts(opts *ListSubaccountsOptions) *SubaccountsIter
 		url:                     generateSubaccountsApiUrl(mg),
 		ListSubaccountsResponse: mtypes.ListSubaccountsResponse{Total: -1},
 		limit:                   limit,
+		offset:                  skip,
 		skip:                    skip,
 		sortArray:               sortArray,
 		enabled:                 enabled,
@@ -94,14 +96,14 @@ func (ri *SubaccountsIterator) First(ctx context.Context, items *[]mtypes.Subacc
 	if ri.err != nil {
 		return false
 	}
-	ri.err = ri.fetch(ctx, 0, ri.limit)
+	ri.err = ri.fetch(ctx, ri.skip, ri.limit)
 	if ri.err != nil {
 		return false
 	}
 	cpy := make([]mtypes.Subaccount, len(ri.Items))
 	copy(cpy, ri.Items)
 	*items = cpy
-	ri.offset = len(ri.Items)
+	ri.offset = ri.skip + len(ri.Items)
 	return true
 }
 
@@ -119,8 +121,8 @@ func (ri *SubaccountsIterator) Last(ctx context.Context, items *[]mtypes.Subacco
 	}
 
 	ri.offset = ri.Total - ri.limit
-	if ri.offset < 0 {
-		ri.offset = 0
+	if ri.offset < ri.skip {
+		ri.offset = ri.skip
 	}
 
 	ri.err = ri.fetch(ctx, ri.offset, ri.limit)
@@ -146,8 +148,8 @@ func (ri *SubaccountsIterator) Previous(ctx context.Context, items *[]mtypes.Sub
 	}
 
 	ri.offset -= ri.limit * 2
-	if ri.offset < 0 {
-		ri.offset = 0
+	if ri.offset < ri.skip {
+		ri.offset = ri.skip
 	}
 
 	ri.err = ri.fetch(ctx, ri.offset, ri.limit)
@@ -170,6 +172,12 @@ func (ri *SubaccountsIterator) fetch(ctx context.Context, skip, limit int) error
 	}
 	if limit != 0 {
 		r.addParameter("limit", strconv.Itoa(limit))
+	}
+	if ri.sortArray != "" {
+		r.addParameter("sort", ri.sortArray)
+	}
+	if ri.enabled != nil {
+		r.addParameter("enabled", strconv.FormatBool(*ri.enabled))
 	}
 
 	return ri.mg.c.getResponseFromJSON(ctx, r, &ri.ListSubaccountsResponse)
