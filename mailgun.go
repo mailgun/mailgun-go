@@ -82,6 +82,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -390,6 +391,8 @@ func (mg *Client) RemoveOnBehalfOfSubaccount() {
 }
 
 // SetAPIBase updates the API Base URL for this client.
+// The address must be an http or https URL with a host and without a version, query or fragment;
+// trailing slashes are removed.
 //
 //	// For US Customers (default)
 //	mg.SetAPIBase(mailgun.APIBaseUS)
@@ -404,7 +407,16 @@ func (mg *Client) SetAPIBase(address string) error {
 		return errors.New(`APIBase must not contain a version; SetAPIBase("https://host")`)
 	}
 
-	mg.apiBase = address
+	// Endpoint paths are appended to the base, so they would end up in the query or fragment.
+	if strings.ContainsAny(address, "?#") {
+		return errors.New(`APIBase must not contain a query or fragment; SetAPIBase("https://host")`)
+	}
+
+	if !isHTTPURL(address) {
+		return errors.New(`APIBase must be an http or https URL with a host; SetAPIBase("https://host")`)
+	}
+
+	mg.apiBase = strings.TrimRight(address, "/")
 	return nil
 }
 
