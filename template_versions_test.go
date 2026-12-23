@@ -1,8 +1,6 @@
 package mailgun_test
 
 import (
-	"net/http"
-	"net/http/httptest"
 	"testing"
 
 	"github.com/mailgun/mailgun-go/v5"
@@ -100,25 +98,30 @@ func TestTemplateVersionsCRUD(t *testing.T) {
 }
 
 func TestUpdateTemplateVersionKeepsCallerFields(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, err := w.Write([]byte(`{"message":"version has been updated","template":{"name":"t1","version":{"tag":"v1"}}}`))
-		assert.NoError(t, err)
-	}))
-	defer srv.Close()
-
 	mg := mailgun.NewMailgun(testKey)
-	require.NoError(t, mg.SetAPIBase(srv.URL))
+	require.NoError(t, mg.SetAPIBase(server.URL()))
+
+	ctx := t.Context()
+
+	tmpl := mtypes.Template{
+		Name: randomString(10, "Mailgun-go-TestUpdateTemplateVersionKeepsCallerFields-"),
+	}
+	require.NoError(t, mg.CreateTemplate(ctx, testDomain, &tmpl))
 
 	version := mtypes.TemplateVersion{
 		Tag:      "v1",
-		Template: "<p>{{name}}</p>",
+		Template: "{{.Name}}",
 		Comment:  "a comment",
 		Engine:   mtypes.TemplateEngineGo,
-		Active:   true,
 	}
+	require.NoError(t, mg.AddTemplateVersion(ctx, testDomain, tmpl.Name, &version))
+
+	version.Comment = "an updated comment"
+	version.Active = true
 	want := version
 
-	require.NoError(t, mg.UpdateTemplateVersion(t.Context(), testDomain, "t1", &version))
+	require.NoError(t, mg.UpdateTemplateVersion(ctx, testDomain, tmpl.Name, &version))
 	assert.Equal(t, want, version)
+
+	require.NoError(t, mg.DeleteTemplate(ctx, testDomain, tmpl.Name))
 }
