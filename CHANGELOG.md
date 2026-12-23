@@ -5,6 +5,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Changes
+### [5.22.8] - 2026-12-23
+#### Changed
+* fix(templates): keep caller's fields in UpdateTemplateVersion by @pcbeingused33 in https://github.com/mailgun/mailgun-go/pull/576
+* fix: validate scheme and host in SetAPIBase and trim trailing slashes by @RamiNoodle733 in https://github.com/mailgun/mailgun-go/pull/578
+* chore: use new() by @vtopc in https://github.com/mailgun/mailgun-go/pull/579
+
+**Full Changelog**: https://github.com/mailgun/mailgun-go/compare/v5.22.7...v5.22.8
+
 ### [5.22.7] - 2026-12-22
 #### Changed
 * fix(events): do not panic on nil options in PollEvents by @pcbeingused33 in https://github.com/mailgun/mailgun-go/pull/536
