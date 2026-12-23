@@ -536,7 +536,7 @@ func (m *CommonMessage) SetTracking(tracking bool) {
 
 // SetTrackingClicks information is found in the Mailgun documentation.
 func (m *CommonMessage) SetTrackingClicks(trackingClicks bool) {
-	m.trackingClicks = ptr(yesNo(trackingClicks))
+	m.trackingClicks = new(yesNo(trackingClicks))
 }
 
 // SetTrackingOptions sets o:tracking, o:tracking-clicks, o:tracking-pixel-location-top, and o:tracking-opens at once.
