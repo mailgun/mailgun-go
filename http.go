@@ -14,21 +14,8 @@ import (
 	"net/url"
 	"os"
 	"path"
-	"regexp"
 	"strings"
 )
-
-var invalidURL = regexp.MustCompile(`/v\d+.*`)
-
-// isHTTPURL reports whether address is an http or https URL with a host.
-func isHTTPURL(address string) bool {
-	u, err := url.Parse(address)
-	if err != nil {
-		return false
-	}
-
-	return (u.Scheme == "http" || u.Scheme == "https") && u.Hostname() != ""
-}
 
 type httpClient struct {
 	apiKey string

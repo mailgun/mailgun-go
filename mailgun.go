@@ -412,7 +412,7 @@ func (mg *Client) SetAPIBase(address string) error {
 		return errors.New(`APIBase must not contain a query or fragment; SetAPIBase("https://host")`)
 	}
 
-	if !isHTTPURL(address) {
+	if !isHttpURL(address) {
 		return errors.New(`APIBase must be an http or https URL with a host; SetAPIBase("https://host")`)
 	}
 
