@@ -2,6 +2,8 @@ package mocks
 
 import (
 	"net/http"
+	"slices"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mailgun/mailgun-go/v5/mtypes"
@@ -36,6 +38,14 @@ func (ms *Server) listSubaccounts(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		list.Items = append(list.Items, subaccount)
+	}
+
+	byName := func(a, b mtypes.Subaccount) int { return strings.Compare(a.Name, b.Name) }
+	switch r.FormValue("sort") {
+	case "asc":
+		slices.SortStableFunc(list.Items, byName)
+	case "desc":
+		slices.SortStableFunc(list.Items, func(a, b mtypes.Subaccount) int { return byName(b, a) })
 	}
 
 	skip := stringToInt(r.FormValue("skip"))

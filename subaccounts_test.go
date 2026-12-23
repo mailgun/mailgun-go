@@ -2,8 +2,6 @@ package mailgun_test
 
 import (
 	"net/http"
-	"net/http/httptest"
-	"net/url"
 	"testing"
 
 	"github.com/mailgun/mailgun-go/v5"
@@ -175,58 +173,72 @@ func TestEnableDisableUnknownSubaccount(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, ure.Actual)
 }
 
-func TestListSubaccountsSendsOptions(t *testing.T) {
-	var queries []url.Values
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		queries = append(queries, r.URL.Query())
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"total":20,"subaccounts":[{"id":"one"},{"id":"two"}]}`))
-	}))
-	defer srv.Close()
+func TestListSubaccountsSkip(t *testing.T) {
+	// Use a separate mock server, because this test creates subaccounts.
+	ms := mocks.NewServer()
+	defer ms.Stop()
 
 	mg := mailgun.NewMailgun(testKey)
-	require.NoError(t, mg.SetAPIBase(srv.URL))
-
-	enabled := true
-	iterator := mg.ListSubaccounts(&mailgun.ListSubaccountsOptions{Skip: 5, SortArray: "asc", Enabled: &enabled})
-
+	require.NoError(t, mg.SetAPIBase(ms.URL()))
 	ctx := t.Context()
-	var page []mtypes.Subaccount
-	require.True(t, iterator.Next(ctx, &page))
-	require.True(t, iterator.Next(ctx, &page))
-	require.True(t, iterator.First(ctx, &page))
-	require.True(t, iterator.Previous(ctx, &page))
 
-	require.Len(t, queries, 4)
-	for i, skip := range []string{"5", "7", "5", "5"} {
-		assert.Equal(t, skip, queries[i].Get("skip"), "request %d", i)
-		assert.Equal(t, "asc", queries[i].Get("sort"), "request %d", i)
-		assert.Equal(t, "true", queries[i].Get("enabled"), "request %d", i)
-		assert.Equal(t, "10", queries[i].Get("limit"), "request %d", i)
+	for _, name := range []string{"a", "b", "c"} {
+		_, err := mg.CreateSubaccount(ctx, name)
+		require.NoError(t, err)
 	}
-}
 
-func TestListSubaccountsLastDoesNotGoBelowSkip(t *testing.T) {
-	var queries []url.Values
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		queries = append(queries, r.URL.Query())
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"total":8,"subaccounts":[{"id":"one"}]}`))
-	}))
-	defer srv.Close()
+	// The mock server starts with two subaccounts; skip them.
+	iterator := mg.ListSubaccounts(&mailgun.ListSubaccountsOptions{Skip: 2, Limit: 2})
 
-	mg := mailgun.NewMailgun(testKey)
-	require.NoError(t, mg.SetAPIBase(srv.URL))
-
-	iterator := mg.ListSubaccounts(&mailgun.ListSubaccountsOptions{Skip: 5})
-
-	ctx := t.Context()
 	var page []mtypes.Subaccount
+	require.True(t, iterator.Next(ctx, &page))
+	assert.Equal(t, []string{"a", "b"}, subaccountNames(page))
+	require.True(t, iterator.Next(ctx, &page))
+	assert.Equal(t, []string{"c"}, subaccountNames(page))
+	require.True(t, iterator.First(ctx, &page))
+	assert.Equal(t, []string{"a", "b"}, subaccountNames(page))
+	require.True(t, iterator.Previous(ctx, &page))
+	assert.Equal(t, []string{"a", "b"}, subaccountNames(page))
+
+	// Last must not go back past Skip when Limit exceeds the remaining items.
+	iterator = mg.ListSubaccounts(&mailgun.ListSubaccountsOptions{Skip: 2, Limit: 10})
 	require.True(t, iterator.First(ctx, &page))
 	require.True(t, iterator.Last(ctx, &page))
+	assert.Equal(t, []string{"a", "b", "c"}, subaccountNames(page))
+}
 
-	require.Len(t, queries, 2)
-	assert.Equal(t, "5", queries[1].Get("skip"))
+func TestListSubaccountsSort(t *testing.T) {
+	// Use a separate mock server, because this test creates subaccounts.
+	ms := mocks.NewServer()
+	defer ms.Stop()
+
+	mg := mailgun.NewMailgun(testKey)
+	require.NoError(t, mg.SetAPIBase(ms.URL()))
+	ctx := t.Context()
+
+	for _, name := range []string{"z", "a"} {
+		_, err := mg.CreateSubaccount(ctx, name)
+		require.NoError(t, err)
+	}
+
+	tests := []struct {
+		sort string
+		want []string
+	}{
+		{sort: "", want: []string{testSubaccountName, testSubaccountName, "z", "a"}},
+		{sort: "asc", want: []string{"a", testSubaccountName, testSubaccountName, "z"}},
+		{sort: "desc", want: []string{"z", testSubaccountName, testSubaccountName, "a"}},
+	}
+
+	for _, tt := range tests {
+		t.Run("sort="+tt.sort, func(t *testing.T) {
+			iterator := mg.ListSubaccounts(&mailgun.ListSubaccountsOptions{SortArray: tt.sort})
+
+			var page []mtypes.Subaccount
+			require.True(t, iterator.First(t.Context(), &page))
+			assert.Equal(t, tt.want, subaccountNames(page))
+		})
+	}
 }
 
 func TestListSubaccountsEnabledFilter(t *testing.T) {
@@ -262,4 +274,13 @@ func TestListSubaccountsEnabledFilter(t *testing.T) {
 			assert.Equal(t, len(tt.want), iterator.Total)
 		})
 	}
+}
+
+func subaccountNames(subaccounts []mtypes.Subaccount) []string {
+	names := make([]string, 0, len(subaccounts))
+	for _, s := range subaccounts {
+		names = append(names, s.Name)
+	}
+
+	return names
 }
