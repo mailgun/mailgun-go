@@ -65,6 +65,7 @@ func TestSetAPIBaseWithoutSchemeOrHost(t *testing.T) {
 		"ftp://api.mailgun.net",
 		"https://",
 		"https:///proxy",
+		"https://:443",
 	}
 
 	for _, apiBase := range apiBases {
@@ -77,10 +78,27 @@ func TestSetAPIBaseWithoutSchemeOrHost(t *testing.T) {
 	}
 }
 
+func TestSetAPIBaseWithQueryOrFragment(t *testing.T) {
+	apiBases := []string{
+		"https://localhost/proxy?tenant=1",
+		"https://localhost/proxy#section",
+		"https://localhost?",
+		"https://localhost#",
+	}
+
+	for _, apiBase := range apiBases {
+		t.Run(apiBase, func(t *testing.T) {
+			mg := mailgun.NewMailgun(testKey)
+			err := mg.SetAPIBase(apiBase)
+			assert.EqualError(t, err, `APIBase must not contain a query or fragment; SetAPIBase("https://host")`)
+			assert.Equal(t, mailgun.APIBase, mg.APIBase())
+		})
+	}
+}
+
 func TestSetAPIBaseTrimsTrailingSlash(t *testing.T) {
-	var gotPath string
 	testServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		gotPath = r.URL.Path
+		assert.Equal(t, "/v4/domains/"+testDomain, r.URL.Path)
 		_, err := w.Write([]byte("{}"))
 		assert.NoError(t, err)
 	}))
@@ -92,7 +110,6 @@ func TestSetAPIBaseTrimsTrailingSlash(t *testing.T) {
 
 	_, err := mg.GetDomain(t.Context(), testDomain, nil)
 	require.NoError(t, err)
-	assert.Equal(t, "/v4/domains/"+testDomain, gotPath)
 }
 
 func TestValidBaseAPI(t *testing.T) {
