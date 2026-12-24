@@ -14,11 +14,8 @@ import (
 	"net/url"
 	"os"
 	"path"
-	"regexp"
 	"strings"
 )
-
-var invalidURL = regexp.MustCompile(`/v\d+.*`)
 
 type httpClient struct {
 	apiKey string

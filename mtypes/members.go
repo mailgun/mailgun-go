@@ -8,8 +8,8 @@ package mtypes
 // Otherwise, its value is either true or false.
 var (
 	All          *bool
-	Subscribed   = ptr(true)
-	Unsubscribed = ptr(false)
+	Subscribed   = new(true)
+	Unsubscribed = new(false)
 )
 
 // A Member structure represents a member of the mailing list.

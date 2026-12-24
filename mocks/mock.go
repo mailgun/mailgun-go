@@ -325,7 +325,3 @@ type okResp struct {
 	ID      string `json:"id,omitempty"`
 	Message string `json:"message"`
 }
-
-func ptr[T any](v T) *T {
-	return &v
-}
