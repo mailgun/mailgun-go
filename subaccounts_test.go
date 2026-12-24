@@ -248,15 +248,14 @@ func TestListSubaccountsEnabledFilter(t *testing.T) {
 	mg := mailgun.NewMailgun(testKey)
 	require.NoError(t, mg.SetAPIBase(mockServer.URL()))
 
-	yes, no := true, false
 	tests := []struct {
 		name    string
 		enabled *bool
 		want    []string
 	}{
 		{name: "unset", enabled: nil, want: []string{testEnabledSubaccountId, testDisabledSubaccountId}},
-		{name: "true", enabled: &yes, want: []string{testEnabledSubaccountId}},
-		{name: "false", enabled: &no, want: []string{testDisabledSubaccountId}},
+		{name: "true", enabled: new(true), want: []string{testEnabledSubaccountId}},
+		{name: "false", enabled: new(false), want: []string{testDisabledSubaccountId}},
 	}
 
 	for _, tt := range tests {
