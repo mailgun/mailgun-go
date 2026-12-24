@@ -5,6 +5,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Changes
+### [5.23.0] - 2026-12-24
+#### Changed
+* fix(subaccounts): Small BREAKING CHANGE: send Skip, SortArray, and Enabled in ListSubaccounts by @pcbeingused33 in https://github.com/mailgun/mailgun-go/pull/577
+    * BREAKING CHANGE: `ListSubaccountsOptions.Enabled` is now `*bool` instead of a value. But otherwise it was impossible to show only disabled subaccounts.
+
+
+**Full Changelog**: https://github.com/mailgun/mailgun-go/compare/v5.22.8...v5.23.0
+
 ### [5.22.8] - 2026-12-23
 #### Changed
 * fix(templates): keep caller's fields in UpdateTemplateVersion by @pcbeingused33 in https://github.com/mailgun/mailgun-go/pull/576
