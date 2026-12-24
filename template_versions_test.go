@@ -96,3 +96,32 @@ func TestTemplateVersionsCRUD(t *testing.T) {
 	// Delete the template
 	require.NoError(t, mg.DeleteTemplate(ctx, testDomain, tmpl.Name))
 }
+
+func TestUpdateTemplateVersionKeepsCallerFields(t *testing.T) {
+	mg := mailgun.NewMailgun(testKey)
+	require.NoError(t, mg.SetAPIBase(server.URL()))
+
+	ctx := t.Context()
+
+	tmpl := mtypes.Template{
+		Name: randomString(10, "Mailgun-go-TestUpdateTemplateVersionKeepsCallerFields-"),
+	}
+	require.NoError(t, mg.CreateTemplate(ctx, testDomain, &tmpl))
+
+	version := mtypes.TemplateVersion{
+		Tag:      "v1",
+		Template: "{{.Name}}",
+		Comment:  "a comment",
+		Engine:   mtypes.TemplateEngineGo,
+	}
+	require.NoError(t, mg.AddTemplateVersion(ctx, testDomain, tmpl.Name, &version))
+
+	version.Comment = "an updated comment"
+	version.Active = true
+	want := version
+
+	require.NoError(t, mg.UpdateTemplateVersion(ctx, testDomain, tmpl.Name, &version))
+	assert.Equal(t, want, version)
+
+	require.NoError(t, mg.DeleteTemplate(ctx, testDomain, tmpl.Name))
+}
