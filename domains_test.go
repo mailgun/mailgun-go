@@ -1,6 +1,7 @@
 package mailgun_test
 
 import (
+	"context"
 	"net/http"
 	"testing"
 
@@ -27,6 +28,25 @@ func TestListDomains(t *testing.T) {
 	t.Logf("TestListDomains: %d domains retrieved\n", it.TotalCount)
 	require.NoError(t, it.Err())
 	assert.True(t, it.TotalCount != 0)
+}
+
+func TestListDomainsStateFilter(t *testing.T) {
+	mg := mailgun.NewMailgun(testKey)
+	err := mg.SetAPIBase(server.URL())
+	require.NoError(t, err)
+
+	ctx := t.Context()
+
+	// All the domains in the mock server are active.
+	var page []mtypes.Domain
+	it := mg.ListDomains(&mailgun.ListDomainsOptions{State: new(mtypes.DomainStateActive)})
+	require.True(t, it.Next(ctx, &page))
+	assert.NotEmpty(t, page)
+
+	it = mg.ListDomains(&mailgun.ListDomainsOptions{State: new(mtypes.DomainStateDisabled)})
+	assert.False(t, it.Next(ctx, &page))
+	require.NoError(t, it.Err())
+	assert.Empty(t, page)
 }
 
 func TestGetSingleDomain(t *testing.T) {
@@ -95,6 +115,25 @@ func TestAddUpdateDeleteDomain(t *testing.T) {
 
 	// Next, we delete it.
 	require.NoError(t, mg.DeleteDomain(ctx, "mx.mailgun.test"))
+}
+
+func TestCreateDomainSpamActionBlock(t *testing.T) {
+	mg := mailgun.NewMailgun(testKey)
+	err := mg.SetAPIBase(server.URL())
+	require.NoError(t, err)
+
+	ctx := t.Context()
+
+	_, err = mg.CreateDomain(ctx, "block.mailgun.test",
+		&mailgun.CreateDomainOptions{SpamAction: mtypes.SpamActionBlock, Password: "supersecret"})
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		require.NoError(t, mg.DeleteDomain(context.Background(), "block.mailgun.test"))
+	})
+
+	got, err := mg.GetDomain(ctx, "block.mailgun.test", nil)
+	require.NoError(t, err)
+	assert.Equal(t, mtypes.SpamActionBlock, got.Domain.SpamAction)
 }
 
 func TestDomainVerify(t *testing.T) {
