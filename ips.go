@@ -8,7 +8,7 @@ import (
 	"github.com/mailgun/mailgun-go/v5/mtypes"
 )
 
-// ListIPs returns a list of IPs assigned to your account, including their warmup and assignable to pools status if applicable.
+// ListIPs returns a list of IPs assigned to your account, including their dedicated, enabled, warmup and assignable to pools status if applicable.
 func (mg *Client) ListIPs(ctx context.Context, dedicated, enabled bool) ([]mtypes.IPAddress, error) {
 	r := newHTTPRequest(generateApiUrl(mg, 3, ipsEndpoint))
 	if dedicated {
@@ -25,9 +25,14 @@ func (mg *Client) ListIPs(ctx context.Context, dedicated, enabled bool) ([]mtype
 	var result []mtypes.IPAddress
 	for _, ip := range resp.Items {
 		assignableToPools := slices.Index(resp.AssignableToPools, ip) != -1
+		ipState := mtypes.IPAddress{IP: ip, AssignableToPools: assignableToPools}
 		detailsIndex := slices.IndexFunc(resp.Details, func(d mtypes.IPAddressListResponseDetail) bool { return d.IP == ip })
-		isOnWarmup := detailsIndex != -1 && resp.Details[detailsIndex].IsOnWarmup
-		ipState := mtypes.IPAddress{IP: ip, AssignableToPools: assignableToPools, IsOnWarmup: isOnWarmup}
+		if detailsIndex != -1 {
+			details := resp.Details[detailsIndex]
+			ipState.Dedicated = details.Dedicated
+			ipState.Enabled = new(details.Enabled)
+			ipState.IsOnWarmup = details.IsOnWarmup
+		}
 		result = append(result, ipState)
 	}
 	return result, nil
@@ -77,6 +82,7 @@ type IPDomainsIterator struct {
 	mtypes.ListIPDomainsResponse
 
 	limit  int
+	search string
 	mg     *Client
 	offset int
 	url    string
@@ -200,19 +206,26 @@ func (ri *IPDomainsIterator) fetch(ctx context.Context, skip, limit int) error {
 	if limit != 0 {
 		r.addParameter("limit", strconv.Itoa(limit))
 	}
+	if ri.search != "" {
+		r.addParameter("search", ri.search)
+	}
 
 	return ri.mg.c.getResponseFromJSON(ctx, r, &ri.ListIPDomainsResponse)
 }
 
 type ListIPDomainOptions struct {
 	Limit int
+	// Search limits the results to domains whose names match at least one word of the query.
+	Search string
 }
 
 // ListIPDomains retrieves a list of domains for the specified IP address.
 func (mg *Client) ListIPDomains(ip string, opts *ListIPDomainOptions) *IPDomainsIterator {
 	var limit int
+	var search string
 	if opts != nil {
 		limit = opts.Limit
+		search = opts.Search
 	}
 
 	if limit == 0 {
@@ -223,5 +236,6 @@ func (mg *Client) ListIPDomains(ip string, opts *ListIPDomainOptions) *IPDomains
 		url:                   generateApiUrl(mg, 3, ipsEndpoint) + "/" + ip + "/domains",
 		ListIPDomainsResponse: mtypes.ListIPDomainsResponse{TotalCount: -1},
 		limit:                 limit,
+		search:                search,
 	}
 }

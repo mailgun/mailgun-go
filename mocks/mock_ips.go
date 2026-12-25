@@ -2,6 +2,10 @@ package mocks
 
 import (
 	"net/http"
+	"slices"
+	"strings"
+	"time"
+	"unicode"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mailgun/mailgun-go/v5/mtypes"
@@ -26,8 +30,8 @@ func (ms *Server) listIPS(w http.ResponseWriter, _ *http.Request) {
 		Items:             []string{"172.0.0.1", "192.168.1.1", "192.168.1.2"},
 		AssignableToPools: []string{"172.0.0.1", "192.168.1.1"},
 		Details: []mtypes.IPAddressListResponseDetail{
-			{IP: "172.0.0.1", IsOnWarmup: true},
-			{IP: "192.168.1.1"},
+			{IP: "172.0.0.1", Dedicated: true, Enabled: true, IsOnWarmup: true},
+			{IP: "192.168.1.1", Dedicated: true, Enabled: false},
 		},
 	})
 }
@@ -82,11 +86,22 @@ func (ms *Server) listIPDomains(w http.ResponseWriter, r *http.Request) {
 	defer ms.mutex.Unlock()
 	ms.mutex.Lock()
 
+	// The API splits the search query into words by whitespace and punctuation and applies the logical OR.
+	words := strings.FieldsFunc(r.FormValue("search"), func(c rune) bool {
+		return unicode.IsSpace(c) || unicode.IsPunct(c)
+	})
+
 	var list []mtypes.DomainIPs
 	for _, domain := range ms.domainList {
+		name := domain.Domain.Name
+		if len(words) != 0 && !slices.ContainsFunc(words, func(word string) bool { return strings.Contains(name, word) }) {
+			continue
+		}
+
 		list = append(list, mtypes.DomainIPs{
-			Domain: domain.Domain.Name,
-			IPs:    ms.domainIPS,
+			Domain:   name,
+			IPs:      ms.domainIPS,
+			LinkedAt: new(time.Date(2026, time.January, 2, 15, 4, 5, 0, time.UTC)),
 		})
 	}
 
