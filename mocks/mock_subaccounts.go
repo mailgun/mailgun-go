@@ -13,11 +13,11 @@ func (ms *Server) addSubaccountRoutes(r chi.Router) {
 	ms.subaccountList = append(ms.subaccountList, mtypes.Subaccount{
 		ID:     "enabled.subaccount",
 		Name:   "mailgun.test",
-		Status: "enabled",
+		Status: mtypes.SubaccountStatusOpen,
 	}, mtypes.Subaccount{
 		ID:     "disabled.subaccount",
 		Name:   "mailgun.test",
-		Status: "disabled",
+		Status: mtypes.SubaccountStatusDisabled,
 	})
 
 	r.Get("/accounts/subaccounts", ms.listSubaccounts)
@@ -34,7 +34,7 @@ func (ms *Server) listSubaccounts(w http.ResponseWriter, r *http.Request) {
 
 	var list mtypes.ListSubaccountsResponse
 	for _, subaccount := range ms.subaccountList {
-		if enabled := r.FormValue("enabled"); enabled != "" && (enabled == "true") == (subaccount.Status == "disabled") {
+		if enabled := r.FormValue("enabled"); enabled != "" && (enabled == "true") == (subaccount.Status == mtypes.SubaccountStatusDisabled) {
 			continue
 		}
 		list.Items = append(list.Items, subaccount)
@@ -96,12 +96,13 @@ func (ms *Server) createSubaccount(w http.ResponseWriter, r *http.Request) {
 	defer ms.mutex.Unlock()
 	ms.mutex.Lock()
 
-	ms.subaccountList = append(ms.subaccountList, mtypes.Subaccount{
+	subaccount := mtypes.Subaccount{
 		ID:     "test",
 		Name:   r.FormValue("name"),
-		Status: "active",
-	})
-	toJSON(w, okResp{Message: "Subaccount has been created"})
+		Status: mtypes.SubaccountStatusOpen,
+	}
+	ms.subaccountList = append(ms.subaccountList, subaccount)
+	toJSON(w, mtypes.SubaccountResponse{Item: subaccount})
 }
 
 func (ms *Server) enableSubaccount(w http.ResponseWriter, r *http.Request) {
@@ -109,12 +110,12 @@ func (ms *Server) enableSubaccount(w http.ResponseWriter, r *http.Request) {
 	ms.mutex.Lock()
 
 	for i, subaccount := range ms.subaccountList {
-		if subaccount.ID == chi.URLParam(r, "subaccountID") && subaccount.Status == "disabled" {
-			ms.subaccountList[i].Status = "enabled"
+		if subaccount.ID == chi.URLParam(r, "subaccountID") && subaccount.Status == mtypes.SubaccountStatusDisabled {
+			ms.subaccountList[i].Status = mtypes.SubaccountStatusOpen
 			toJSON(w, mtypes.SubaccountResponse{Item: ms.subaccountList[i]})
 			return
 		}
-		if subaccount.ID == chi.URLParam(r, "subaccountID") && subaccount.Status == "enabled" {
+		if subaccount.ID == chi.URLParam(r, "subaccountID") && subaccount.Status == mtypes.SubaccountStatusOpen {
 			toJSON(w, okResp{Message: "subaccount is already enabled"})
 			return
 		}
@@ -128,12 +129,13 @@ func (ms *Server) disableSubaccount(w http.ResponseWriter, r *http.Request) {
 	ms.mutex.Lock()
 
 	for i, subaccount := range ms.subaccountList {
-		if subaccount.ID == chi.URLParam(r, "subaccountID") && subaccount.Status == "enabled" {
-			ms.subaccountList[i].Status = "disabled"
+		if subaccount.ID == chi.URLParam(r, "subaccountID") && subaccount.Status == mtypes.SubaccountStatusOpen {
+			ms.subaccountList[i].Status = mtypes.SubaccountStatusDisabled
 			toJSON(w, mtypes.SubaccountResponse{Item: ms.subaccountList[i]})
 			return
 		}
-		if subaccount.ID == chi.URLParam(r, "subaccountID") && subaccount.Status == "disabled" {
+		if subaccount.ID == chi.URLParam(r, "subaccountID") && subaccount.Status == mtypes.SubaccountStatusDisabled {
+			w.WriteHeader(http.StatusBadRequest)
 			toJSON(w, okResp{Message: "subaccount is already disabled"})
 			return
 		}

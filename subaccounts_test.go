@@ -82,7 +82,9 @@ func TestCreateSubaccount(t *testing.T) {
 
 	resp, err := mg.CreateSubaccount(ctx, testSubaccountName)
 	require.NoError(t, err)
-	require.NotNil(t, resp)
+	assert.Equal(t, testSubaccountName, resp.Item.Name)
+	assert.Equal(t, mtypes.SubaccountStatusOpen, resp.Item.Status)
+	assert.NotEmpty(t, resp.Item.ID)
 }
 
 func TestEnableSubaccountAlreadyEnabled(t *testing.T) {
@@ -105,7 +107,7 @@ func TestEnableSubaccount(t *testing.T) {
 
 	resp, err := mg.EnableSubaccount(ctx, testDisabledSubaccountId)
 	require.NoError(t, err)
-	assert.Equal(t, "enabled", resp.Item.Status)
+	assert.Equal(t, mtypes.SubaccountStatusOpen, resp.Item.Status)
 }
 
 func TestDisableSubaccount(t *testing.T) {
@@ -117,18 +119,22 @@ func TestDisableSubaccount(t *testing.T) {
 
 	resp, err := mg.DisableSubaccount(ctx, testEnabledSubaccountId)
 	require.NoError(t, err)
-	assert.Equal(t, "disabled", resp.Item.Status)
+	assert.Equal(t, mtypes.SubaccountStatusDisabled, resp.Item.Status)
 }
 
 func TestDisableSubaccountAlreadyDisabled(t *testing.T) {
+	// Use a separate mock server, because other tests change subaccount state.
+	ms := mocks.NewServer()
+	defer ms.Stop()
+
 	mg := mailgun.NewMailgun(testKey)
-	err := mg.SetAPIBase(server.URL())
-	require.NoError(t, err)
+	require.NoError(t, mg.SetAPIBase(ms.URL()))
 
-	ctx := t.Context()
-
-	_, err = mg.DisableSubaccount(ctx, testDisabledSubaccountId)
-	require.NoError(t, err)
+	_, err := mg.DisableSubaccount(t.Context(), testDisabledSubaccountId)
+	var ure *mailgun.UnexpectedResponseError
+	require.ErrorAs(t, err, &ure)
+	require.Equal(t, http.StatusBadRequest, ure.Actual)
+	require.Contains(t, string(ure.Data), "subaccount is already disabled")
 }
 
 func TestSubaccountStatusChangesPersist(t *testing.T) {
@@ -142,19 +148,19 @@ func TestSubaccountStatusChangesPersist(t *testing.T) {
 
 	resp, err := mg.EnableSubaccount(ctx, testDisabledSubaccountId)
 	require.NoError(t, err)
-	require.Equal(t, "enabled", resp.Item.Status)
+	require.Equal(t, mtypes.SubaccountStatusOpen, resp.Item.Status)
 
 	resp, err = mg.GetSubaccount(ctx, testDisabledSubaccountId)
 	require.NoError(t, err)
-	require.Equal(t, "enabled", resp.Item.Status)
+	require.Equal(t, mtypes.SubaccountStatusOpen, resp.Item.Status)
 
 	resp, err = mg.DisableSubaccount(ctx, testDisabledSubaccountId)
 	require.NoError(t, err)
-	require.Equal(t, "disabled", resp.Item.Status)
+	require.Equal(t, mtypes.SubaccountStatusDisabled, resp.Item.Status)
 
 	resp, err = mg.GetSubaccount(ctx, testDisabledSubaccountId)
 	require.NoError(t, err)
-	require.Equal(t, "disabled", resp.Item.Status)
+	require.Equal(t, mtypes.SubaccountStatusDisabled, resp.Item.Status)
 }
 
 func TestEnableDisableUnknownSubaccount(t *testing.T) {
