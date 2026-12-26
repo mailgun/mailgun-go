@@ -5,6 +5,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Changes
+### [5.23.1] - 2026-12-26
+#### Changed
+* fix(mocks): answer subaccount calls like the API by @DaniilPak in https://github.com/mailgun/mailgun-go/pull/582
+* fix(ips): fill Dedicated and Enabled in ListIPs, add LinkedAt and Search to ListIPDomains by @pcbeingused33 in https://github.com/mailgun/mailgun-go/pull/584
+* fix(domains): add SpamActionBlock and DomainStateDisabled by @pcbeingused33 in https://github.com/mailgun/mailgun-go/pull/583
+
+**Full Changelog**: https://github.com/mailgun/mailgun-go/compare/v5.23.0...v5.23.1
+
 ### [5.23.0] - 2026-12-24
 #### Changed
 * fix(subaccounts): Small BREAKING CHANGE: send Skip, SortArray, and Enabled in ListSubaccounts by @pcbeingused33 in https://github.com/mailgun/mailgun-go/pull/577
