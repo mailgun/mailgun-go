@@ -3,7 +3,6 @@ package mailgun_test
 import (
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -87,48 +86,26 @@ func TestDeleteCredential(t *testing.T) {
 }
 
 func TestListCredentialsFields(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{
-			"items": [
-				{
-					"mailbox": "user@example.com",
-					"login": "user",
-					"created_at": "Tue, 27 Sep 2011 20:24:22 GMT",
-					"size_bytes": null,
-					"is_disabled": true,
-					"disabled_reason": "abuse"
-				},
-				{
-					"mailbox": "active@example.com",
-					"login": "active",
-					"created_at": "Tue, 27 Sep 2011 20:24:22 GMT",
-					"size_bytes": "4096",
-					"is_disabled": false
-				}
-			],
-			"total_count": 2
-		}`))
-	}))
-	defer srv.Close()
+	ms := mocks.NewServer()
+	defer ms.Stop()
 
 	mg := mailgun.NewMailgun(testKey)
-	require.NoError(t, mg.SetAPIBase(srv.URL))
+	require.NoError(t, mg.SetAPIBase(ms.URL()))
 
 	var creds []mtypes.Credential
-	it := mg.ListCredentials("example.com", nil)
+	it := mg.ListCredentials(testDomain, nil)
 	require.True(t, it.Next(t.Context(), &creds))
 	require.NoError(t, it.Err())
 	require.Len(t, creds, 2)
 
-	require.Equal(t, "user@example.com", creds[0].Mailbox)
-	require.Equal(t, "user", creds[0].Login)
+	require.Equal(t, "alice@example.com", creds[0].Mailbox)
+	require.Equal(t, "alice", creds[0].Login)
 	require.Nil(t, creds[0].SizeBytes)
 	require.True(t, creds[0].IsDisabled)
 	require.Equal(t, "abuse", creds[0].DisabledReason)
 
-	require.Equal(t, "active@example.com", creds[1].Mailbox)
-	require.Equal(t, "active", creds[1].Login)
+	require.Equal(t, "bob@example.com", creds[1].Mailbox)
+	require.Equal(t, "bob", creds[1].Login)
 	require.NotNil(t, creds[1].SizeBytes)
 	require.Equal(t, "4096", *creds[1].SizeBytes)
 	require.False(t, creds[1].IsDisabled)

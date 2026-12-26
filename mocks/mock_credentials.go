@@ -15,15 +15,23 @@ func (ms *Server) addCredentialsRoutes(r chi.Router) {
 	r.Post("/domains/{domain}/credentials", ms.createCredential)
 
 	ms.credentials = append(ms.credentials, mtypes.Credential{
-		CreatedAt: mtypes.RFC2822Time(time.Now()),
-		Login:     "alice",
-		Password:  "alices_password",
+		CreatedAt:      mtypes.RFC2822Time(time.Now()),
+		Login:          "alice",
+		Password:       "alices_password",
+		Mailbox:        "alice@example.com",
+		SizeBytes:      nil,
+		IsDisabled:     true,
+		DisabledReason: "abuse",
 	})
 
+	sizeBytes := "4096"
 	ms.credentials = append(ms.credentials, mtypes.Credential{
-		CreatedAt: mtypes.RFC2822Time(time.Now()),
-		Login:     "bob",
-		Password:  "bobs_password",
+		CreatedAt:  mtypes.RFC2822Time(time.Now()),
+		Login:      "bob",
+		Password:   "bobs_password",
+		Mailbox:    "bob@example.com",
+		SizeBytes:  &sizeBytes,
+		IsDisabled: false,
 	})
 }
 
