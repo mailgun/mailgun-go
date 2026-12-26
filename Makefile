@@ -46,7 +46,7 @@ nilaway: $(NILAWAY)
 .PHONY: lint
 lint:
 	@command -v $(GOLANGCI_LINT) >/dev/null 2>&1 || curl -sSfL https://golangci-lint.run/install.sh | sh -s -- -b $(GOLANGCI_LINT_PATH) $(GOLANGCI_LINT_VERSION_TAG)
-	@installed_version=$$($(GOLANGCI_LINT) version 2>/dev/null | sed -n 's/.*version \([0-9][0-9.]*\).*/\1/p'); \
+	@installed_version=$$($(GOLANGCI_LINT) version | sed -n 's/.*version \([0-9][0-9.]*\).*/\1/p'); \
 	if [ "$$installed_version" != "$(GOLANGCI_LINT_VERSION)" ]; then \
 		curl -sSfL https://golangci-lint.run/install.sh | sh -s -- -b $(GOLANGCI_LINT_PATH) $(GOLANGCI_LINT_VERSION_TAG); \
 	fi
