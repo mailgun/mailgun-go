@@ -9,6 +9,7 @@ GOLANGCI_LINT_VERSION=2.16.0
 GOLANGCI_LINT_VERSION_TAG=v$(GOLANGCI_LINT_VERSION)
 GOLANGCI_LINT_PATH=./bin
 GOLANGCI_LINT=$(GOLANGCI_LINT_PATH)/golangci-lint
+GOLANGCI_LINT_INSTALL=curl -sSfL https://golangci-lint.run/install.sh | sh -s -- -b $(GOLANGCI_LINT_PATH) $(GOLANGCI_LINT_VERSION_TAG)
 
 OAPI_CODEGEN_VERSION=v2.9.0
 OAPI_CODEGEN=$(GOPATH)/bin/oapi-codegen
@@ -45,10 +46,10 @@ nilaway: $(NILAWAY)
 # linter:
 .PHONY: lint
 lint:
-	@command -v $(GOLANGCI_LINT) >/dev/null 2>&1 || curl -sSfL https://golangci-lint.run/install.sh | sh -s -- -b $(GOLANGCI_LINT_PATH) $(GOLANGCI_LINT_VERSION_TAG)
+	@command -v $(GOLANGCI_LINT) >/dev/null 2>&1 || $(GOLANGCI_LINT_INSTALL)
 	@installed_version=$$($(GOLANGCI_LINT) version | sed -n 's/.*version \([0-9][0-9.]*\).*/\1/p'); \
 	if [ "$$installed_version" != "$(GOLANGCI_LINT_VERSION)" ]; then \
-		curl -sSfL https://golangci-lint.run/install.sh | sh -s -- -b $(GOLANGCI_LINT_PATH) $(GOLANGCI_LINT_VERSION_TAG); \
+		$(GOLANGCI_LINT_INSTALL); \
 	fi
 	$(GOLANGCI_LINT) run
 
