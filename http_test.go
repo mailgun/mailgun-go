@@ -1,8 +1,12 @@
 package mailgun
 
 import (
+	"mime"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -133,4 +137,27 @@ type countingTransport struct {
 func (t *countingTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	t.calls++
 	return http.DefaultTransport.RoundTrip(req)
+}
+
+func TestFormDataPayloadFileName(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "report.txt")
+	require.NoError(t, os.WriteFile(file, []byte("content"), 0o600))
+
+	p := NewFormDataPayload()
+	p.addFile("attachment", file)
+
+	body, err := p.getPayloadBuffer()
+	require.NoError(t, err)
+	contentType, err := p.getContentType()
+	require.NoError(t, err)
+	_, params, err := mime.ParseMediaType(contentType)
+	require.NoError(t, err)
+
+	part, err := multipart.NewReader(body, params["boundary"]).NextPart()
+	require.NoError(t, err)
+
+	// Part.FileName() strips directories, so check the header as it was sent
+	_, params, err = mime.ParseMediaType(part.Header.Get("Content-Disposition"))
+	require.NoError(t, err)
+	assert.Equal(t, "report.txt", params["filename"])
 }

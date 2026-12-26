@@ -13,7 +13,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"path"
+	"path/filepath"
 	"strings"
 )
 
@@ -183,7 +183,7 @@ func (f *FormDataPayload) getPayloadBuffer() (*bytes.Buffer, error) {
 
 	for _, file := range f.Files {
 		err := func() error {
-			tmp, err := writer.CreateFormFile(file.key, path.Base(file.value))
+			tmp, err := writer.CreateFormFile(file.key, filepath.Base(file.value))
 			if err != nil {
 				return err
 			}
