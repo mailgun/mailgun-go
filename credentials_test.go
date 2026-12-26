@@ -84,3 +84,30 @@ func TestDeleteCredential(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, ure.Actual)
 	require.Equal(t, []string{"bob"}, credentialLogins(t, mg))
 }
+
+func TestListCredentialsFields(t *testing.T) {
+	ms := mocks.NewServer()
+	defer ms.Stop()
+
+	mg := mailgun.NewMailgun(testKey)
+	require.NoError(t, mg.SetAPIBase(ms.URL()))
+
+	var creds []mtypes.Credential
+	it := mg.ListCredentials(testDomain, nil)
+	require.True(t, it.Next(t.Context(), &creds))
+	require.NoError(t, it.Err())
+	require.Len(t, creds, 2)
+
+	require.Equal(t, "alice@example.com", creds[0].Mailbox)
+	require.Equal(t, "alice", creds[0].Login)
+	require.Nil(t, creds[0].SizeBytes)
+	require.True(t, creds[0].IsDisabled)
+	require.Equal(t, "abuse", creds[0].DisabledReason)
+
+	require.Equal(t, "bob@example.com", creds[1].Mailbox)
+	require.Equal(t, "bob", creds[1].Login)
+	require.NotNil(t, creds[1].SizeBytes)
+	require.Equal(t, "4096", *creds[1].SizeBytes)
+	require.False(t, creds[1].IsDisabled)
+	require.Empty(t, creds[1].DisabledReason)
+}
