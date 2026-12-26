@@ -200,6 +200,7 @@ func (ms *Server) createDomain(w http.ResponseWriter, r *http.Request) {
 		DKIMHost:                   r.FormValue("dkim_host_name"),
 		EncryptIncomingMessage:     stringToBool(r.FormValue("encrypt_incoming_message")),
 		MailFromHost:               r.FormValue("mailfrom_host"),
+		WebhooksRedactPII:          stringToBool(r.FormValue("webhooks_redact_pii")),
 	}
 
 	if messageTTL := r.FormValue("message_ttl"); messageTTL != "" {
@@ -246,6 +247,9 @@ func (ms *Server) updateDomain(w http.ResponseWriter, r *http.Request) {
 			}
 			if mailFromHost := r.FormValue("mailfrom_host"); mailFromHost != "" {
 				ms.domainList[i].Domain.MailFromHost = mailFromHost
+			}
+			if webhooksRedactPII := r.FormValue("webhooks_redact_pii"); webhooksRedactPII != "" {
+				ms.domainList[i].Domain.WebhooksRedactPII = stringToBool(webhooksRedactPII)
 			}
 			if messageTTL := r.FormValue("message_ttl"); messageTTL != "" {
 				ms.domainList[i].Domain.MessageTTL = stringToInt(messageTTL)
