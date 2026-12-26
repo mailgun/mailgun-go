@@ -5,7 +5,8 @@ GOPATH=$(shell go env GOPATH)
 # TODO(vtopc): move into mtypes/internal/...?
 TYPES_PATH=./internal/types
 
-GOLANGCI_LINT_VERSION=v2.16.0
+GOLANGCI_LINT_VERSION=2.16.0
+GOLANGCI_LINT_VERSION_TAG=v$(GOLANGCI_LINT_VERSION)
 GOLANGCI_LINT_PATH=./bin
 GOLANGCI_LINT=$(GOLANGCI_LINT_PATH)/golangci-lint
 
@@ -45,7 +46,7 @@ nilaway: $(NILAWAY)
 # TODO(vtopc): call `$(GOLANGCI_LINT) version` and update if needed
 .PHONY: lint
 lint:
-	@command -v $(GOLANGCI_LINT) >/dev/null 2>&1 || curl -sSfL https://golangci-lint.run/install.sh | sh -s -- -b $(GOLANGCI_LINT_PATH) $(GOLANGCI_LINT_VERSION)
+	@command -v $(GOLANGCI_LINT) >/dev/null 2>&1 || curl -sSfL https://golangci-lint.run/install.sh | sh -s -- -b $(GOLANGCI_LINT_PATH) $(GOLANGCI_LINT_VERSION_TAG)
 	$(GOLANGCI_LINT) run
 
 ## Downloads OpenAPI 3.1 spec files and generate models
