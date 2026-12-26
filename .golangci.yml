@@ -17,7 +17,7 @@ linters:
     - revive
     - gocyclo
     - noctx
-    - gomodguard
+    - gomodguard_v2
     - unused
     - nolintlint
 
@@ -39,14 +39,13 @@ linters:
         - performance
         - style
 
-    gomodguard:
+    gomodguard_v2:
       blocked:
-        modules:
-          - github.com/pkg/errors:
-              recommendations:
-                - github.com/mailgun/errors
-                - errors
-              reason: Deprecated
+        - module: github.com/pkg/errors
+          recommendations:
+            - github.com/mailgun/errors
+            - errors
+          reason: Deprecated at Mailgun
 
     gosec:
       # To specify a set of rules to explicitly exclude.
