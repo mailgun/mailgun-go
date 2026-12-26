@@ -11,6 +11,8 @@ const (
 	// SpamActionBlock instructs Mailgun not to deliver inbound spam messages.
 	SpamActionBlock = SpamAction("block")
 	// SpamActionDelete is not a value documented in the API reference. To block spam, use SpamActionBlock.
+	//
+	// TODO(v6): remove
 	SpamActionDelete = SpamAction("delete")
 )
 
