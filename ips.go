@@ -215,7 +215,8 @@ func (ri *IPDomainsIterator) fetch(ctx context.Context, skip, limit int) error {
 
 type ListIPDomainOptions struct {
 	Limit int
-	// Search limits the results to domains whose names match at least one word of the query.
+	// Search limits the results to domains whose names match the search query.
+	// The search query is split into words by whitespace and punctuation, then the logical OR is applied.
 	Search string
 }
 

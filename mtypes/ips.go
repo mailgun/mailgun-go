@@ -36,6 +36,6 @@ type ListIPDomainsResponse struct {
 type DomainIPs struct {
 	Domain string   `json:"domain"`
 	IPs    []string `json:"ips"`
-	// LinkedAt is when the IP was linked to the domain, nil if the API did not return it.
+	// LinkedAt is when the IP was linked to the domain; nil means not linked.
 	LinkedAt *time.Time `json:"linked_at,omitempty"`
 }
