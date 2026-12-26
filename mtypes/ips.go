@@ -19,12 +19,18 @@ type IPAddressListResponseDetail struct {
 // IPAddress - is a response for both GetIP and ListIPs.
 // TODO(v6): split into two separate types for GetIP and ListIPs.
 type IPAddress struct {
-	IP                string `json:"ip"`                            // Always present
-	RDNS              string `json:"rdns,omitempty"`                // Filled by GetIP
-	Dedicated         bool   `json:"dedicated,omitempty"`           // Filled by both GetIP and ListIPs
-	Enabled           *bool  `json:"enabled,omitempty"`             // Filled by ListIPs, nil if unknown
-	AssignableToPools bool   `json:"assignable_to_pools,omitempty"` // Filled by ListIPs
-	IsOnWarmup        bool   `json:"is_on_warmup,omitempty"`        // Filled by ListIPs
+	// Always present
+	IP string `json:"ip"`
+	// Filled by GetIP
+	RDNS string `json:"rdns,omitempty"`
+	// Filled by both GetIP and ListIPs
+	Dedicated bool `json:"dedicated,omitempty"`
+	// Filled by ListIPs, nil if unknown
+	Enabled *bool `json:"enabled,omitempty"`
+	// Filled by ListIPs
+	AssignableToPools bool `json:"assignable_to_pools,omitempty"`
+	// Filled by ListIPs
+	IsOnWarmup bool `json:"is_on_warmup,omitempty"`
 }
 
 type ListIPDomainsResponse struct {
