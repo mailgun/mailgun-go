@@ -43,10 +43,13 @@ nilaway: $(NILAWAY)
 	$(NILAWAY) -include-pkgs="$(PACKAGE)" -test=false -exclude-errors-in-files=mocks/ ./...
 
 # linter:
-# TODO(vtopc): call `$(GOLANGCI_LINT) version` and update if needed
 .PHONY: lint
 lint:
 	@command -v $(GOLANGCI_LINT) >/dev/null 2>&1 || curl -sSfL https://golangci-lint.run/install.sh | sh -s -- -b $(GOLANGCI_LINT_PATH) $(GOLANGCI_LINT_VERSION_TAG)
+	@installed_version=$$($(GOLANGCI_LINT) version 2>/dev/null | sed -n 's/.*version \([0-9][0-9.]*\).*/\1/p'); \
+	if [ "$$installed_version" != "$(GOLANGCI_LINT_VERSION)" ]; then \
+		curl -sSfL https://golangci-lint.run/install.sh | sh -s -- -b $(GOLANGCI_LINT_PATH) $(GOLANGCI_LINT_VERSION_TAG); \
+	fi
 	$(GOLANGCI_LINT) run
 
 ## Downloads OpenAPI 3.1 spec files and generate models
