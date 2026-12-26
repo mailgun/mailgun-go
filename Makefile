@@ -5,8 +5,10 @@ GOPATH=$(shell go env GOPATH)
 # TODO(vtopc): move into mtypes/internal/...?
 TYPES_PATH=./internal/types
 
-GOLANGCI_LINT_VERSION=v2.10.1
-GOLANGCI_LINT_PATH=$(GOPATH)/bin/golangci-lint-v2
+GOLANGCI_LINT_VERSION=2.16.0
+GOLANGCI_LINT_VERSION_TAG=v$(GOLANGCI_LINT_VERSION)
+GOLANGCI_LINT_PATH=./bin
+GOLANGCI_LINT_INSTALL=curl -sSfL https://golangci-lint.run/install.sh | sh -s -- -b $(GOLANGCI_LINT_PATH) $(GOLANGCI_LINT_VERSION_TAG)
 GOLANGCI_LINT=$(GOLANGCI_LINT_PATH)/golangci-lint
 
 OAPI_CODEGEN_VERSION=v2.9.0
@@ -42,11 +44,13 @@ nilaway: $(NILAWAY)
 	$(NILAWAY) -include-pkgs="$(PACKAGE)" -test=false -exclude-errors-in-files=mocks/ ./...
 
 # linter:
-$(GOLANGCI_LINT):
-	curl -sSfL https://golangci-lint.run/install.sh | sh -s -- -b $(GOLANGCI_LINT_PATH) $(GOLANGCI_LINT_VERSION)
-
 .PHONY: lint
-lint: $(GOLANGCI_LINT)
+lint:
+	@command -v $(GOLANGCI_LINT) >/dev/null 2>&1 || $(GOLANGCI_LINT_INSTALL)
+	@installed_version=$$($(GOLANGCI_LINT) version | sed -n 's/.*version \([0-9][0-9.]*\).*/\1/p'); \
+	if [ "$$installed_version" != "$(GOLANGCI_LINT_VERSION)" ]; then \
+		$(GOLANGCI_LINT_INSTALL); \
+	fi
 	$(GOLANGCI_LINT) run
 
 ## Downloads OpenAPI 3.1 spec files and generate models

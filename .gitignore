@@ -1,8 +1,10 @@
-.DS_Store
+/bin/
+/.env
+
 .idea/
 .vscode/
-cmd/mailgun/mailgun
-/.env
+
+.DS_Store
 
 /internal/types/inboxready/inboxready.yaml
 /internal/types/inboxready/openapi_3.0.yaml
