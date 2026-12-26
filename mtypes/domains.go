@@ -8,7 +8,11 @@ const (
 	SpamActionTag = SpamAction("tag")
 	// SpamActionDisabled prevents Mailgun from taking any action on what it perceives to be spam.
 	SpamActionDisabled = SpamAction("disabled")
-	// SpamActionDelete instructs Mailgun to just block or delete the message all-together.
+	// SpamActionBlock instructs Mailgun not to deliver inbound spam messages.
+	SpamActionBlock = SpamAction("block")
+	// SpamActionDelete is not a value documented in the API reference. To block spam, use SpamActionBlock.
+	//
+	// TODO(v6): remove
 	SpamActionDelete = SpamAction("delete")
 )
 
@@ -17,7 +21,9 @@ type DomainState string
 const (
 	DomainStateActive     = DomainState("active")
 	DomainStateUnverified = DomainState("unverified")
-	DomainStateInactive   = DomainState("inactive")
+	// DomainStateDisabled is the documented state filter value for disabled domains.
+	DomainStateDisabled = DomainState("disabled")
+	DomainStateInactive = DomainState("inactive")
 )
 
 type ListDomainsResponse struct {

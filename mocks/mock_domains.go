@@ -111,8 +111,13 @@ func (ms *Server) listDomains(w http.ResponseWriter, r *http.Request) {
 	defer ms.mutex.Unlock()
 	ms.mutex.Lock()
 
+	state := r.FormValue("state")
+
 	var list []mtypes.Domain
 	for _, domain := range ms.domainList {
+		if state != "" && domain.Domain.State != state {
+			continue
+		}
 		list = append(list, domain.Domain)
 	}
 
