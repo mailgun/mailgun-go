@@ -25,7 +25,7 @@ func (r Recipient) MarshalText() ([]byte, error) {
 // UnmarshalText satisfies TextUnmarshaler
 func (r *Recipient) UnmarshalText(text []byte) error {
 	s := string(text)
-	if s[len(s)-1:] != ">" {
+	if !strings.HasSuffix(s, ">") {
 		*r = Recipient{Email: s}
 		return nil
 	}
