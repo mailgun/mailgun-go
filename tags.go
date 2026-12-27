@@ -19,14 +19,14 @@ type ListTagOptions struct {
 
 // DeleteTag removes all counters for a particular tag, including the tag itself.
 func (mg *Client) DeleteTag(ctx context.Context, domain, tag string) error {
-	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, tagsEndpoint, domain) + "/" + url.QueryEscape(tag))
+	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, tagsEndpoint, domain) + "/" + url.PathEscape(tag))
 	_, err := mg.c.makeDeleteRequest(ctx, r)
 	return err
 }
 
 // GetTag retrieves metadata about the tag from the api
 func (mg *Client) GetTag(ctx context.Context, domain, tag string) (mtypes.Tag, error) {
-	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, tagsEndpoint, domain) + "/" + url.QueryEscape(tag))
+	r := newHTTPRequest(generateApiV3UrlWithDomain(mg, tagsEndpoint, domain) + "/" + url.PathEscape(tag))
 	var tagItem mtypes.Tag
 	err := mg.c.getResponseFromJSON(ctx, r, &tagItem)
 	return tagItem, err

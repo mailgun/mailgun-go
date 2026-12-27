@@ -3,6 +3,8 @@ package mailgun_test
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -102,4 +104,42 @@ func TestDeleteTag(t *testing.T) {
 	ctx := t.Context()
 
 	require.NoError(t, mg.DeleteTag(ctx, testDomain, "newsletter"))
+}
+
+func TestTagWithSpaces(t *testing.T) {
+	const tagName = "weekly digest"
+	const expectedEscapedPath = "/v3/" + testDomain + "/tags/weekly%20digest"
+
+	var gotPaths []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPaths = append(gotPaths, r.URL.EscapedPath())
+		if r.URL.Path != "/v3/"+testDomain+"/tags/"+tagName {
+			http.Error(w, "tag not found", http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch r.Method {
+		case http.MethodGet:
+			_, _ = w.Write([]byte(`{"tag":"weekly digest"}`))
+		case http.MethodDelete:
+			_, _ = w.Write([]byte(`{"message":"Tag deleted"}`))
+		default:
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		}
+	}))
+	defer srv.Close()
+
+	mg := mailgun.NewMailgun(testKey)
+	require.NoError(t, mg.SetAPIBase(srv.URL))
+
+	ctx := t.Context()
+
+	tag, err := mg.GetTag(ctx, testDomain, tagName)
+	require.NoError(t, err)
+	assert.Equal(t, tagName, tag.Value)
+
+	err = mg.DeleteTag(ctx, testDomain, tagName)
+	require.NoError(t, err)
+
+	assert.Equal(t, []string{expectedEscapedPath, expectedEscapedPath}, gotPaths)
 }
