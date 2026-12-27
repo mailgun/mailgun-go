@@ -2,6 +2,7 @@ package mailgun_test
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/mailgun/mailgun-go/v5"
@@ -37,4 +38,22 @@ func TestRecipientUnmarshalTextMalformed(t *testing.T) {
 		var got mailgun.Recipient
 		require.Error(t, got.UnmarshalText([]byte(text)), text)
 	}
+}
+
+func TestRecipientQuotedNameRoundTrip(t *testing.T) {
+	for _, recipient := range []mailgun.Recipient{
+		{Name: "Doe, John", Email: "john@example.com"},
+		{Name: `Say "hi"`, Email: "hi@example.com"},
+	} {
+		text, err := recipient.MarshalText()
+		require.NoError(t, err)
+		assert.True(t, strings.HasPrefix(string(text), `"`), string(text))
+		var got mailgun.Recipient
+		require.NoError(t, got.UnmarshalText(text))
+		assert.Equal(t, recipient, got)
+	}
+
+	var got mailgun.Recipient
+	require.NoError(t, got.UnmarshalText([]byte(`"Doe, John" <john@example.com>`)))
+	assert.Equal(t, mailgun.Recipient{Name: "Doe, John", Email: "john@example.com"}, got)
 }
