@@ -3,6 +3,7 @@ package mailgun_test
 import (
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -83,4 +84,33 @@ func TestDeleteCredential(t *testing.T) {
 	require.ErrorAs(t, err, &ure)
 	require.Equal(t, http.StatusNotFound, ure.Actual)
 	require.Equal(t, []string{"bob"}, credentialLogins(t, mg))
+}
+
+func TestCredentialLoginEscaping(t *testing.T) {
+	var gotMethod, gotEscapedPath, gotRawQuery string
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotMethod = r.Method
+		gotEscapedPath = r.URL.EscapedPath()
+		gotRawQuery = r.URL.RawQuery
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"message":"ok"}`))
+	}))
+	defer ts.Close()
+
+	mg := mailgun.NewMailgun(testKey)
+	require.NoError(t, mg.SetAPIBase(ts.URL))
+	ctx := t.Context()
+
+	login := "user+tag/name?a=1#frag@" + testDomain
+	wantPath := "/v3/domains/" + testDomain + "/credentials/user%2Btag%2Fname%3Fa%3D1%23frag%40" + testDomain
+
+	require.NoError(t, mg.ChangeCredentialPassword(ctx, testDomain, login, "newpassword"))
+	require.Equal(t, http.MethodPut, gotMethod)
+	require.Equal(t, wantPath, gotEscapedPath)
+	require.Empty(t, gotRawQuery)
+
+	require.NoError(t, mg.DeleteCredential(ctx, testDomain, login))
+	require.Equal(t, http.MethodDelete, gotMethod)
+	require.Equal(t, wantPath, gotEscapedPath)
+	require.Empty(t, gotRawQuery)
 }
