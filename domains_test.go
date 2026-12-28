@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/mailgun/mailgun-go/v5"
 	"github.com/mailgun/mailgun-go/v5/mtypes"
@@ -37,16 +38,21 @@ func TestListDomainsStateFilter(t *testing.T) {
 
 	ctx := t.Context()
 
-	// All the domains in the mock server are active.
 	var page []mtypes.Domain
 	it := mg.ListDomains(&mailgun.ListDomainsOptions{State: new(mtypes.DomainStateActive)})
 	require.True(t, it.Next(ctx, &page))
 	assert.NotEmpty(t, page)
+	for _, d := range page {
+		assert.Equal(t, string(mtypes.DomainStateActive), d.State)
+	}
 
 	it = mg.ListDomains(&mailgun.ListDomainsOptions{State: new(mtypes.DomainStateDisabled)})
-	assert.False(t, it.Next(ctx, &page))
-	require.NoError(t, it.Err())
-	assert.Empty(t, page)
+	require.True(t, it.Next(ctx, &page))
+	require.Len(t, page, 1)
+	assert.Equal(t, "disabled.mailgun.test", page[0].Name)
+	require.NotNil(t, page[0].Disabled)
+	assert.Equal(t, "blacklisted", page[0].Disabled.Code)
+	assert.True(t, page[0].WebhooksRedactPII)
 }
 
 func TestGetSingleDomain(t *testing.T) {
@@ -177,6 +183,7 @@ func TestCreateDomainWithExtendedOptions(t *testing.T) {
 			SkipVerification:       false,
 			WebPrefix:              "tracking",
 			MessageTTL:             messageTTL,
+			WebhooksRedactPII:      true,
 		})
 	require.NoError(t, err)
 
@@ -198,6 +205,7 @@ func TestCreateDomainWithExtendedOptions(t *testing.T) {
 		assert.Equal(t, false, dc.Domain.SkipVerification)
 		assert.Equal(t, "tracking", dc.Domain.WebPrefix)
 		assert.Equal(t, 86400, dc.Domain.MessageTTL)
+		assert.Equal(t, true, dc.Domain.WebhooksRedactPII)
 		break
 	}
 	assert.True(t, found, "Domain should exist in mock server")
@@ -223,6 +231,7 @@ func TestUpdateDomainWithExtendedOptions(t *testing.T) {
 	skipVerification := false
 	useAutoSecurity := true
 	messageTTL := 172800
+	webhooksRedactPII := true
 
 	err = mg.UpdateDomain(ctx, "update-extended.mailgun.test",
 		&mailgun.UpdateDomainOptions{
@@ -234,6 +243,7 @@ func TestUpdateDomainWithExtendedOptions(t *testing.T) {
 			ArchiveTo:                  "https://archive.example.com/messages",
 			MailFromHost:               "mail.update-extended.mailgun.test",
 			MessageTTL:                 &messageTTL,
+			WebhooksRedactPII:          &webhooksRedactPII,
 		})
 	require.NoError(t, err)
 
@@ -253,10 +263,68 @@ func TestUpdateDomainWithExtendedOptions(t *testing.T) {
 		assert.Equal(t, "https://archive.example.com/messages", dc.Domain.ArchiveTo)
 		assert.Equal(t, "mail.update-extended.mailgun.test", dc.Domain.MailFromHost)
 		assert.Equal(t, 172800, dc.Domain.MessageTTL)
+		assert.Equal(t, true, dc.Domain.WebhooksRedactPII)
 		break
 	}
 	assert.True(t, found, "Domain should exist in mock server")
 
 	// Clean up
 	require.NoError(t, mg.DeleteDomain(ctx, "update-extended.mailgun.test"))
+}
+
+func TestGetDomainDisabled(t *testing.T) {
+	mg := mailgun.NewMailgun(testKey)
+	err := mg.SetAPIBase(server.URL())
+	require.NoError(t, err)
+
+	ctx := t.Context()
+
+	got, err := mg.GetDomain(ctx, "disabled.mailgun.test", nil)
+	require.NoError(t, err)
+	assert.True(t, got.Domain.IsDisabled)
+	assert.True(t, got.Domain.WebhooksRedactPII)
+	require.NotNil(t, got.Domain.Disabled)
+	assert.Equal(t, "blacklisted", got.Domain.Disabled.Code)
+	assert.Equal(t, "Disabled by support", got.Domain.Disabled.Note)
+	assert.False(t, got.Domain.Disabled.Permanently)
+	assert.Equal(t, "Too many complaints", got.Domain.Disabled.Reason)
+	require.NotNil(t, got.Domain.Disabled.Until)
+	assert.Equal(t, time.Date(2030, time.January, 2, 3, 4, 5, 0, time.UTC).Unix(), got.Domain.Disabled.Until.Unix())
+
+	got, err = mg.GetDomain(ctx, testDomain, nil)
+	require.NoError(t, err)
+	assert.False(t, got.Domain.IsDisabled)
+	assert.Nil(t, got.Domain.Disabled)
+}
+
+func TestUpdateDomainWebhooksRedactPII(t *testing.T) {
+	mg := mailgun.NewMailgun(testKey)
+	err := mg.SetAPIBase(server.URL())
+	require.NoError(t, err)
+
+	ctx := t.Context()
+
+	const domain = "redact-pii.mailgun.test"
+	_, err = mg.CreateDomain(ctx, domain, &mailgun.CreateDomainOptions{WebhooksRedactPII: true})
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		require.NoError(t, mg.DeleteDomain(context.Background(), domain))
+	})
+
+	got, err := mg.GetDomain(ctx, domain, nil)
+	require.NoError(t, err)
+	assert.True(t, got.Domain.WebhooksRedactPII)
+
+	// The value must not change when the option is not set.
+	err = mg.UpdateDomain(ctx, domain, &mailgun.UpdateDomainOptions{WebScheme: "https"})
+	require.NoError(t, err)
+	got, err = mg.GetDomain(ctx, domain, nil)
+	require.NoError(t, err)
+	assert.True(t, got.Domain.WebhooksRedactPII)
+
+	err = mg.UpdateDomain(ctx, domain, &mailgun.UpdateDomainOptions{WebhooksRedactPII: new(false)})
+	require.NoError(t, err)
+	got, err = mg.GetDomain(ctx, domain, nil)
+	require.NoError(t, err)
+	assert.False(t, got.Domain.WebhooksRedactPII)
 }
