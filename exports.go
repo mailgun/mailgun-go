@@ -2,7 +2,6 @@ package mailgun
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 
@@ -66,11 +65,12 @@ func (mg *Client) GetExport(ctx context.Context, id string) (mtypes.Export, erro
 // TODO(v6): Remove.
 func (mg *Client) GetExportLink(ctx context.Context, id string) (string, error) {
 	r := newHTTPRequest(generateApiUrl(mg, 3, exportsEndpoint) + "/" + id + "/download_url")
-	c := mg.HTTPClient()
 
-	// Ensure the client doesn't attempt to retry
+	// Get the redirect itself instead of following it. This is set on a copy, because the client
+	// is shared with the other calls, and by default it is http.DefaultClient.
+	c := *mg.HTTPClient()
 	c.CheckRedirect = func(_ *http.Request, _ []*http.Request) error {
-		return errors.New("redirect")
+		return http.ErrUseLastResponse
 	}
 
 	req, err := r.NewStdRequest(ctx, http.MethodGet, nil)
@@ -94,23 +94,18 @@ func (mg *Client) GetExportLink(ctx context.Context, id string) (string, error) 
 
 	resp, err := c.Do(req)
 	if err != nil {
-		if resp != nil { // TODO(vtopc): not nil err and resp at the same time, is that possible at all?
-			defer resp.Body.Close()
-
-			if resp.StatusCode == http.StatusFound {
-				url, err := resp.Location()
-				if err != nil {
-					return "", fmt.Errorf("while parsing 302 redirect url: %s", err)
-				}
-
-				return url.String(), nil
-			}
-		}
-
 		return "", err
 	}
-
 	defer resp.Body.Close()
 
-	return "", fmt.Errorf("expected a 302 response, API returned a '%d' instead", resp.StatusCode)
+	if resp.StatusCode != http.StatusFound {
+		return "", fmt.Errorf("expected a 302 response, API returned a '%d' instead", resp.StatusCode)
+	}
+
+	url, err := resp.Location()
+	if err != nil {
+		return "", fmt.Errorf("while parsing 302 redirect url: %w", err)
+	}
+
+	return url.String(), nil
 }

@@ -5,6 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Changes
+### [5.23.2] - 2026-12-27
+#### Changed
+* better field docs for IPAddress by @vtopc in https://github.com/mailgun/mailgun-go/pull/588
+* bump golangci-lint by @vtopc in https://github.com/mailgun/mailgun-go/pull/589
+* fix: Recipient.UnmarshalText panics on an empty string by @dchaudhari7177 in https://github.com/mailgun/mailgun-go/pull/592
+* fix(messages): send only the file name of an attachment on Windows by @dchaudhari7177 in https://github.com/mailgun/mailgun-go/pull/591
+* fix(exports): don't change the shared HTTP client in GetExportLink by @dchaudhari7177 in https://github.com/mailgun/mailgun-go/pull/590
+
+**Full Changelog**: https://github.com/mailgun/mailgun-go/compare/v5.23.1...v5.23.2
+
 ### [5.23.1] - 2026-12-26
 #### Changed
 * fix(mocks): answer subaccount calls like the API by @DaniilPak in https://github.com/mailgun/mailgun-go/pull/582
