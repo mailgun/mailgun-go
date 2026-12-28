@@ -481,7 +481,7 @@ func generateV3DomainsApiUrl(m Mailgun, endpoint, domain string) string {
 func generateCredentialsUrl(m Mailgun, domain, login string) string {
 	tail := ""
 	if login != "" {
-		tail = fmt.Sprintf("/%s", neturl.QueryEscape(login))
+		tail = fmt.Sprintf("/%s", neturl.PathEscape(login))
 	}
 	return generateV3DomainsApiUrl(m, fmt.Sprintf("credentials%s", tail), domain)
 }
