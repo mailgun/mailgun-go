@@ -54,7 +54,8 @@ func TestIntegrationCredentialsCRUD(t *testing.T) {
 			defer func() {
 				// Cleanup
 				if !deleted {
-					_ = mg.DeleteCredential(ctx, domain, login)
+					err := mg.DeleteCredential(ctx, domain, login)
+					assert.NoErrorf(t, err, "cleanup failed, delete credential %q manually", login)
 				}
 			}()
 			time.Sleep(3 * time.Second)
