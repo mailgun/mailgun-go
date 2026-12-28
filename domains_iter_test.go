@@ -33,7 +33,7 @@ func TestListDomainsIter_Pagination(t *testing.T) {
 	require.NoError(t, err)
 
 	const limit = 1
-	wantDomains := []string{"mailgun.test", "example.com"}
+	wantDomains := []string{"mailgun.test", "disabled.mailgun.test", "example.com"}
 
 	ctx := t.Context()
 

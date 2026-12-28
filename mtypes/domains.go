@@ -31,15 +31,6 @@ type ListDomainsResponse struct {
 	Items      []Domain `json:"items"`
 }
 
-// DomainDisabled holds details about a disabled domain.
-type DomainDisabled struct {
-	Code        string       `json:"code"`
-	Note        string       `json:"note"`
-	Permanently bool         `json:"permanently"`
-	Reason      string       `json:"reason"`
-	Until       *RFC2822Time `json:"until,omitempty"`
-}
-
 // A Domain structure holds information about a domain used when sending mail.
 type Domain struct {
 	ArchiveTo                  string          `json:"archive_to"`
@@ -66,6 +57,15 @@ type Domain struct {
 	WebScheme                  string          `json:"web_scheme"`
 	WebhooksRedactPII          bool            `json:"webhooks_redact_pii"`
 	Wildcard                   bool            `json:"wildcard"`
+}
+
+// DomainDisabled holds details about a disabled domain.
+type DomainDisabled struct {
+	Code        string       `json:"code"`
+	Note        string       `json:"note"`
+	Permanently bool         `json:"permanently"`
+	Reason      string       `json:"reason"`
+	Until       *RFC2822Time `json:"until,omitempty"`
 }
 
 // DNSRecord structures describe intended records to properly configure your domain for use with Mailgun.

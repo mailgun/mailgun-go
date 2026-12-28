@@ -82,6 +82,22 @@ func (ms *Server) addDomainRoutes(r chi.Router) {
 				Value:      "mailgun.org",
 			},
 		},
+	}, DomainContainer{
+		Domain: mtypes.Domain{
+			CreatedAt: mtypes.RFC2822Time(time.Now().UTC()),
+			Disabled: &mtypes.DomainDisabled{
+				Code:   "blacklisted",
+				Note:   "Disabled by support",
+				Reason: "Too many complaints",
+				Until:  new(mtypes.RFC2822Time(time.Date(2030, time.January, 2, 3, 4, 5, 0, time.UTC))),
+			},
+			IsDisabled:        true,
+			Name:              "disabled.mailgun.test",
+			SpamAction:        mtypes.SpamActionDisabled,
+			State:             string(mtypes.DomainStateDisabled),
+			WebScheme:         "http",
+			WebhooksRedactPII: true,
+		},
 	})
 
 	r.Get("/v4/domains", ms.listDomains)
