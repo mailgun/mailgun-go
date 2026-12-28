@@ -2,7 +2,6 @@ package mailgun_test
 
 import (
 	"encoding/json"
-	"strings"
 	"testing"
 
 	"github.com/mailgun/mailgun-go/v5"
@@ -41,19 +40,27 @@ func TestRecipientUnmarshalTextMalformed(t *testing.T) {
 }
 
 func TestRecipientQuotedNameRoundTrip(t *testing.T) {
-	for _, recipient := range []mailgun.Recipient{
-		{Name: "Doe, John", Email: "john@example.com"},
-		{Name: `Say "hi"`, Email: "hi@example.com"},
-	} {
-		text, err := recipient.MarshalText()
-		require.NoError(t, err)
-		assert.True(t, strings.HasPrefix(string(text), `"`), string(text))
-		var got mailgun.Recipient
-		require.NoError(t, got.UnmarshalText(text))
-		assert.Equal(t, recipient, got)
+	tests := []struct {
+		r    mailgun.Recipient
+		want string
+	}{
+		{
+			r:    mailgun.Recipient{Name: "Doe, John", Email: "john@example.com"},
+			want: `"Doe, John" <john@example.com>`,
+		},
+		{
+			r:    mailgun.Recipient{Name: `Say "hi"`, Email: "hi@example.com"},
+			want: `"Say \"hi\"" <hi@example.com>`,
+		},
 	}
 
-	var got mailgun.Recipient
-	require.NoError(t, got.UnmarshalText([]byte(`"Doe, John" <john@example.com>`)))
-	assert.Equal(t, mailgun.Recipient{Name: "Doe, John", Email: "john@example.com"}, got)
+	for _, tt := range tests {
+		text, err := tt.r.MarshalText()
+		require.NoError(t, err)
+		assert.Equal(t, tt.want, string(text))
+
+		var got mailgun.Recipient
+		require.NoError(t, got.UnmarshalText(text))
+		assert.Equal(t, tt.r, got)
+	}
 }
