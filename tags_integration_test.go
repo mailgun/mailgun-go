@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -25,7 +26,8 @@ func TestIntegrationTagsSpecialCharacters(t *testing.T) {
 	require.NotEmpty(t, domain)
 
 	ctx := t.Context()
-	names := []string{"weekly+digest", "weekly digest"}
+	suffix := strings.ToLower(randomString(8, ""))
+	names := []string{"weekly+digest-" + suffix, "weekly digest-" + suffix}
 
 	msg := mailgun.NewMessage(domain, "test@"+domain, exampleSubject, exampleText, "test@"+domain)
 	msg.EnableTestMode()
