@@ -11,8 +11,8 @@ import (
 
 func (ms *Server) addTagsRoutes(r chi.Router) {
 	r.Get("/{domain}/tags", ms.listTags)
-	r.Get("/{domain}/tags/{tag}", ms.getTags)
-	r.Delete("/{domain}/tags/{tag}", ms.deleteTags)
+	r.Get("/{domain}/tag", ms.getTags)
+	r.Delete("/{domain}/tag", ms.deleteTags)
 	r.Put("/{domain}/tags/{tag}", ms.createUpdateTags)
 
 	tenMinutesBefore := time.Now().Add(-10 * time.Minute)
@@ -95,7 +95,7 @@ func (ms *Server) getTags(w http.ResponseWriter, r *http.Request) {
 	defer ms.mutex.Unlock()
 	ms.mutex.Lock()
 	for _, tag := range ms.tags {
-		if tag.Value == chi.URLParam(r, "tag") {
+		if tag.Value == r.URL.Query().Get("tag") {
 			toJSON(w, tag)
 			return
 		}
@@ -139,7 +139,7 @@ func (ms *Server) deleteTags(w http.ResponseWriter, r *http.Request) {
 	ms.mutex.Lock()
 
 	for i, existingTag := range ms.tags {
-		if existingTag.Value == chi.URLParam(r, "tag") {
+		if existingTag.Value == r.URL.Query().Get("tag") {
 			ms.tags = append(ms.tags[:i], ms.tags[i+1:len(ms.tags)]...)
 		}
 	}

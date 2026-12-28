@@ -112,6 +112,7 @@ const (
 	metricsEndpoint      = "analytics/metrics"
 	domainsEndpoint      = "domains"
 	dkimEndpoint         = "dkim/keys"
+	tagEndpoint          = "tag"
 	tagsEndpoint         = "tags"
 	eventsEndpoint       = "events"
 	unsubscribesEndpoint = "unsubscribes"

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -106,40 +105,26 @@ func TestDeleteTag(t *testing.T) {
 	require.NoError(t, mg.DeleteTag(ctx, testDomain, "newsletter"))
 }
 
-func TestTagWithSpaces(t *testing.T) {
-	const tagName = "weekly digest"
-	const expectedEscapedPath = "/v3/" + testDomain + "/tags/weekly%20digest"
-
-	var gotPaths []string
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		gotPaths = append(gotPaths, r.URL.EscapedPath())
-		if r.URL.Path != "/v3/"+testDomain+"/tags/"+tagName {
-			http.Error(w, "tag not found", http.StatusNotFound)
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		switch r.Method {
-		case http.MethodGet:
-			_, _ = w.Write([]byte(`{"tag":"weekly digest"}`))
-		case http.MethodDelete:
-			_, _ = w.Write([]byte(`{"message":"Tag deleted"}`))
-		default:
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		}
-	}))
-	defer srv.Close()
-
+func TestTagWithSpecialCharacters(t *testing.T) {
 	mg := mailgun.NewMailgun(testKey)
-	require.NoError(t, mg.SetAPIBase(srv.URL))
-
+	require.NoError(t, mg.SetAPIBase(server.URL()))
 	ctx := t.Context()
-
-	tag, err := mg.GetTag(ctx, testDomain, tagName)
-	require.NoError(t, err)
-	assert.Equal(t, tagName, tag.Value)
-
-	err = mg.DeleteTag(ctx, testDomain, tagName)
+	msg := mailgun.NewMessage(testDomain, fromUser, exampleSubject, exampleText, "test@example.com")
+	names := []string{"weekly+digest", "weekly digest"}
+	require.NoError(t, msg.AddTag(names...))
+	_, err := mg.Send(ctx, msg)
 	require.NoError(t, err)
 
-	assert.Equal(t, []string{expectedEscapedPath, expectedEscapedPath}, gotPaths)
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			tag, err := mg.GetTag(ctx, testDomain, name)
+			require.NoError(t, err)
+			assert.Equal(t, name, tag.Value)
+
+			require.NoError(t, mg.DeleteTag(ctx, testDomain, name))
+			_, err = mg.GetTag(ctx, testDomain, name)
+			require.Error(t, err)
+			assert.Equal(t, http.StatusNotFound, mailgun.GetStatusFromErr(err))
+		})
+	}
 }
