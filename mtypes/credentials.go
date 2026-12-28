@@ -5,9 +5,9 @@ type Credential struct {
 	CreatedAt      RFC2822Time `json:"created_at"`
 	Login          string      `json:"login"`
 	Password       string      `json:"password"`
-	Mailbox        string      `json:"mailbox,omitempty"`
-	SizeBytes      *string     `json:"size_bytes,omitempty"`
-	IsDisabled     bool        `json:"is_disabled,omitempty"`
+	Mailbox        string      `json:"mailbox"`
+	SizeBytes      *string     `json:"size_bytes"`
+	IsDisabled     bool        `json:"is_disabled"`
 	DisabledReason string      `json:"disabled_reason,omitempty"`
 }
 
