@@ -111,3 +111,29 @@ func TestListCredentialsFields(t *testing.T) {
 	require.False(t, creds[1].IsDisabled)
 	require.Empty(t, creds[1].DisabledReason)
 }
+
+func TestCredentialLoginEscaping(t *testing.T) {
+	for name, login := range map[string]string{
+		"all special characters": "first last+tag/name?a=1#100%@" + testDomain,
+		"percent":                "name%tag@" + testDomain,
+		"percent-encoded slash":  "name%2Ftag@" + testDomain,
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Use a separate mock server, because this test checks the full list of credentials.
+			ms := mocks.NewServer()
+			defer ms.Stop()
+
+			mg := mailgun.NewMailgun(testKey)
+			require.NoError(t, mg.SetAPIBase(ms.URL()))
+			ctx := t.Context()
+
+			require.NoError(t, mg.CreateCredential(ctx, testDomain, login, "password"))
+			require.Equal(t, []string{"alice", "bob", login}, credentialLogins(t, mg))
+
+			require.NoError(t, mg.ChangeCredentialPassword(ctx, testDomain, login, "newpassword"))
+
+			require.NoError(t, mg.DeleteCredential(ctx, testDomain, login))
+			require.Equal(t, []string{"alice", "bob"}, credentialLogins(t, mg))
+		})
+	}
+}
