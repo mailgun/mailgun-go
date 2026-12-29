@@ -14,8 +14,9 @@ type Recipient struct {
 func (r Recipient) String() string {
 	if r.Name != "" {
 		name := r.Name
-		// Display names containing specials (e.g. a comma) must be quoted,
-		// otherwise "Doe, John <john@example.com>" parses as two recipients.
+		// Display names containing specials (e.g. a comma) must be quoted:
+		// unquoted, Doe, John <john@example.com> parses as two recipients,
+		// while "Doe, John" <john@example.com> is one.
 		if strings.ContainsAny(name, `()<>[]:;@\",.`) {
 			name = strconv.Quote(name)
 		}
