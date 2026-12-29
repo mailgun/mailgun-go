@@ -1,7 +1,9 @@
 package mocks
 
 import (
+	"fmt"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -112,7 +114,12 @@ func (ms *Server) deleteCredential(w http.ResponseWriter, r *http.Request) {
 	defer ms.mutex.Unlock()
 	ms.mutex.Lock()
 
-	login := chi.URLParam(r, "login")
+	login, err := loginParam(r)
+	if err != nil {
+		msg := fmt.Sprintf("invalid format for parameter 'login': %s", err)
+		http.Error(w, msg, http.StatusBadRequest)
+		return
+	}
 	domain := chi.URLParam(r, "domain")
 
 	for i, credential := range ms.credentials {
@@ -137,7 +144,12 @@ func (ms *Server) updateCredential(w http.ResponseWriter, r *http.Request) {
 	ms.mutex.Lock()
 
 	domain := chi.URLParam(r, "domain")
-	login := chi.URLParam(r, "login")
+	login, err := loginParam(r)
+	if err != nil {
+		msg := fmt.Sprintf("invalid format for parameter 'login': %s", err)
+		http.Error(w, msg, http.StatusBadRequest)
+		return
+	}
 	if err := r.ParseForm(); err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		w.Write([]byte(err.Error()))
@@ -164,4 +176,15 @@ func (ms *Server) updateCredential(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusNotFound)
 	toJSON(w, map[string]string{"message": "Credentials not found"})
+}
+
+// loginParam returns the decoded login from the request path.
+// chi matches routes against RawPath when it is set, and against the already decoded Path otherwise.
+func loginParam(r *http.Request) (string, error) {
+	login := chi.URLParam(r, "login")
+	if r.URL.RawPath == "" {
+		return login, nil
+	}
+
+	return url.PathUnescape(login)
 }
