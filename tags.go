@@ -1,6 +1,10 @@
 package mailgun
 
-// TODO(vtopc): deprecate tags API in favor of new /v1/analytics/tags
+// TODO(vtopc): deprecate tags API in favor of new /v1/analytics/tags:
+// https://documentation.mailgun.com/docs/mailgun/api-reference/send/mailgun/tags-new
+
+// TODO(v6): rename deprecated tags methods (GET /v3/{domain}/tag(s)) to `...LegacyTag(s)`
+// Deprecated Tags: https://documentation.mailgun.com/docs/mailgun/api-reference/send/mailgun/tags
 
 import (
 	"context"
