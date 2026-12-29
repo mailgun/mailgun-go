@@ -202,7 +202,7 @@ func (ri *DomainsIterator) fetch(ctx context.Context, skip, limit int) error {
 }
 
 type GetDomainOptions struct {
-	// If set to true, domain payload will include dkim_host, mailfrom_host and pod
+	// If set to true, domain payload will include dkim_host and mailfrom_host
 	Extended *bool
 
 	// Domain payload will include sending and receiving dns records payload
@@ -276,6 +276,7 @@ type CreateDomainOptions struct {
 	SkipVerification           bool
 	WebPrefix                  string
 	MessageTTL                 int
+	WebhooksRedactPII          bool
 }
 
 // CreateDomain instructs Mailgun to create a new domain for your account.
@@ -342,6 +343,9 @@ func (mg *Client) CreateDomain(ctx context.Context, domain string, opts *CreateD
 		if opts.MessageTTL != 0 {
 			payload.addValue("message_ttl", strconv.Itoa(opts.MessageTTL))
 		}
+		if opts.WebhooksRedactPII {
+			payload.addValue("webhooks_redact_pii", boolToString(opts.WebhooksRedactPII))
+		}
 	}
 	var resp mtypes.GetDomainResponse
 	err := mg.c.postResponseFromJSON(ctx, r, payload, &resp)
@@ -369,6 +373,7 @@ type UpdateDomainOptions struct {
 	ArchiveTo                  string
 	MailFromHost               string
 	MessageTTL                 *int
+	WebhooksRedactPII          *bool
 }
 
 // UpdateDomain updates a domain's attributes.
@@ -410,6 +415,9 @@ func (mg *Client) UpdateDomain(ctx context.Context, domain string, opts *UpdateD
 		}
 		if opts.MessageTTL != nil {
 			payload.addValue("message_ttl", strconv.Itoa(*opts.MessageTTL))
+		}
+		if opts.WebhooksRedactPII != nil {
+			payload.addValue("webhooks_redact_pii", boolToString(*opts.WebhooksRedactPII))
 		}
 	}
 

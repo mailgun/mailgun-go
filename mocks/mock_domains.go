@@ -82,6 +82,22 @@ func (ms *Server) addDomainRoutes(r chi.Router) {
 				Value:      "mailgun.org",
 			},
 		},
+	}, DomainContainer{
+		Domain: mtypes.Domain{
+			CreatedAt: mtypes.RFC2822Time(time.Now().UTC()),
+			Disabled: &mtypes.DomainDisabled{
+				Code:   "blacklisted",
+				Note:   "Disabled by support",
+				Reason: "Too many complaints",
+				Until:  new(mtypes.RFC2822Time(time.Date(2030, time.January, 2, 3, 4, 5, 0, time.UTC))),
+			},
+			IsDisabled:        true,
+			Name:              "disabled.mailgun.test",
+			SpamAction:        mtypes.SpamActionDisabled,
+			State:             string(mtypes.DomainStateDisabled),
+			WebScheme:         "http",
+			WebhooksRedactPII: true,
+		},
 	})
 
 	r.Get("/v4/domains", ms.listDomains)
@@ -200,6 +216,7 @@ func (ms *Server) createDomain(w http.ResponseWriter, r *http.Request) {
 		DKIMHost:                   r.FormValue("dkim_host_name"),
 		EncryptIncomingMessage:     stringToBool(r.FormValue("encrypt_incoming_message")),
 		MailFromHost:               r.FormValue("mailfrom_host"),
+		WebhooksRedactPII:          stringToBool(r.FormValue("webhooks_redact_pii")),
 	}
 
 	if messageTTL := r.FormValue("message_ttl"); messageTTL != "" {
@@ -246,6 +263,9 @@ func (ms *Server) updateDomain(w http.ResponseWriter, r *http.Request) {
 			}
 			if mailFromHost := r.FormValue("mailfrom_host"); mailFromHost != "" {
 				ms.domainList[i].Domain.MailFromHost = mailFromHost
+			}
+			if webhooksRedactPII := r.FormValue("webhooks_redact_pii"); webhooksRedactPII != "" {
+				ms.domainList[i].Domain.WebhooksRedactPII = stringToBool(webhooksRedactPII)
 			}
 			if messageTTL := r.FormValue("message_ttl"); messageTTL != "" {
 				ms.domainList[i].Domain.MessageTTL = stringToInt(messageTTL)
