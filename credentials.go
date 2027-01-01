@@ -163,19 +163,46 @@ func (ri *CredentialsIterator) fetch(ctx context.Context, skip, limit int) error
 }
 
 // CreateCredential attempts to create associate a new principle with your domain.
+//
+// Deprecated: use CreateCredentialWithOptions instead.
 func (mg *Client) CreateCredential(ctx context.Context, domain, login, password string) error {
-	if (login == "") || (password == "") {
+	if login == "" || password == "" {
 		return ErrEmptyParam
+	}
+
+	_, err := mg.CreateCredentialWithOptions(ctx, domain, mtypes.CreateCredentialOptions{Login: login, Password: &password})
+	return err
+}
+
+// CreateCredentialWithOptions creates a credential for the domain. Login or Mailbox is required.
+// If no password is given, Mailgun generates one and returns it in the Credentials field of the response.
+func (mg *Client) CreateCredentialWithOptions(ctx context.Context, domain string, opts mtypes.CreateCredentialOptions,
+) (mtypes.CreateCredentialResponse, error) {
+	hasMailbox := opts.Mailbox != nil && *opts.Mailbox != ""
+	if opts.Login == "" && !hasMailbox {
+		return mtypes.CreateCredentialResponse{}, ErrEmptyParam
 	}
 	r := newHTTPRequest(generateCredentialsUrl(mg, domain, ""))
 
 	// TODO(vtopc): should be "multipart/form-data" (NewFormDataPayload) according to the docs:
 	// https://documentation.mailgun.com/docs/inboxready/api-reference/optimize/mailgun/credentials/post-v3-domains--domain-name--credentials
 	p := newUrlEncodedPayload()
-	p.addValue("login", login)
-	p.addValue("password", password)
-	_, err := mg.c.makePostRequest(ctx, r, p)
-	return err
+	if opts.Login != "" {
+		p.addValue("login", opts.Login)
+	}
+	if hasMailbox {
+		p.addValue("mailbox", *opts.Mailbox)
+	}
+	if opts.Password != nil && *opts.Password != "" {
+		p.addValue("password", *opts.Password)
+	}
+	if opts.System != nil {
+		p.addValue("system", strconv.FormatBool(*opts.System))
+	}
+
+	var resp mtypes.CreateCredentialResponse
+	err := mg.c.postResponseFromJSON(ctx, r, p, &resp)
+	return resp, err
 }
 
 // ChangeCredentialPassword attempts to alter the indicated credential's password.

@@ -81,12 +81,23 @@ func (ms *Server) createCredential(w http.ResponseWriter, r *http.Request) {
 	}
 
 	login := r.FormValue("login")
+	if login == "" {
+		login = r.FormValue("mailbox")
+	}
 	password := r.FormValue("password")
 
 	if len(login) == 0 {
 		w.WriteHeader(http.StatusBadRequest)
 		w.Write([]byte("{\"message\": \"login is required\"}"))
 		return
+	}
+
+	resp := mtypes.CreateCredentialResponse{Message: "Credentials created"}
+	if password == "" {
+		password = randomString(16, "pw")
+		note := "Store the generated password, it is not shown again"
+		resp.Note = &note
+		resp.Credentials = map[string]string{login: password}
 	}
 
 	if len(password) < 5 || len(password) > 32 {
@@ -105,9 +116,7 @@ func (ms *Server) createCredential(w http.ResponseWriter, r *http.Request) {
 
 	ms.credentials = append(ms.credentials, mtypes.Credential{Login: login, Password: password, CreatedAt: mtypes.RFC2822Time(time.Now())})
 
-	toJSON(w, map[string]any{
-		"message": "Credentials created",
-	})
+	toJSON(w, resp)
 }
 
 func (ms *Server) deleteCredential(w http.ResponseWriter, r *http.Request) {
