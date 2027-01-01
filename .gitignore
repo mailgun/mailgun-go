@@ -13,4 +13,5 @@
 /internal/types/mailgun/mailgun.yaml
 
 # AI agents
+/CLAUDE.local.md
 /AGENTS.local.md
