@@ -3,6 +3,7 @@ package mailgun_test
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"testing"
 	"time"
 
@@ -102,4 +103,28 @@ func TestDeleteTag(t *testing.T) {
 	ctx := t.Context()
 
 	require.NoError(t, mg.DeleteTag(ctx, testDomain, "newsletter"))
+}
+
+func TestTagWithSpecialCharacters(t *testing.T) {
+	mg := mailgun.NewMailgun(testKey)
+	require.NoError(t, mg.SetAPIBase(server.URL()))
+	ctx := t.Context()
+	msg := mailgun.NewMessage(testDomain, fromUser, exampleSubject, exampleText, "test@example.com")
+	names := []string{"weekly+digest", "weekly digest"}
+	require.NoError(t, msg.AddTag(names...))
+	_, err := mg.Send(ctx, msg)
+	require.NoError(t, err)
+
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			tag, err := mg.GetTag(ctx, testDomain, name)
+			require.NoError(t, err)
+			assert.Equal(t, name, tag.Value)
+
+			require.NoError(t, mg.DeleteTag(ctx, testDomain, name))
+			_, err = mg.GetTag(ctx, testDomain, name)
+			require.Error(t, err)
+			assert.Equal(t, http.StatusNotFound, mailgun.GetStatusFromErr(err))
+		})
+	}
 }

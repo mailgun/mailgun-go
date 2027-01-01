@@ -80,6 +80,7 @@ import (
 	"fmt"
 	"iter"
 	"net/http"
+	neturl "net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -112,6 +113,7 @@ const (
 	metricsEndpoint      = "analytics/metrics"
 	domainsEndpoint      = "domains"
 	dkimEndpoint         = "dkim/keys"
+	tagEndpoint          = "tag"
 	tagsEndpoint         = "tags"
 	eventsEndpoint       = "events"
 	unsubscribesEndpoint = "unsubscribes"
@@ -480,7 +482,7 @@ func generateV3DomainsApiUrl(m Mailgun, endpoint, domain string) string {
 func generateCredentialsUrl(m Mailgun, domain, login string) string {
 	tail := ""
 	if login != "" {
-		tail = fmt.Sprintf("/%s", login)
+		tail = fmt.Sprintf("/%s", neturl.PathEscape(login))
 	}
 	return generateV3DomainsApiUrl(m, fmt.Sprintf("credentials%s", tail), domain)
 }
