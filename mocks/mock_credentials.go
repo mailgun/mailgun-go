@@ -89,6 +89,13 @@ func (ms *Server) createCredential(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	resp := mtypes.CreateCredentialResponse{Message: "Credentials created"}
+	if password == "" {
+		password = randomString(16, "pw")
+		resp.Note = "Store the generated password, it is not shown again"
+		resp.Credentials = map[string]string{login: password}
+	}
+
 	if len(password) < 5 || len(password) > 32 {
 		w.WriteHeader(http.StatusBadRequest)
 		w.Write([]byte("{\"message\": \"password should be in range 5-32 characters\"}"))
@@ -105,9 +112,7 @@ func (ms *Server) createCredential(w http.ResponseWriter, r *http.Request) {
 
 	ms.credentials = append(ms.credentials, mtypes.Credential{Login: login, Password: password, CreatedAt: mtypes.RFC2822Time(time.Now())})
 
-	toJSON(w, map[string]any{
-		"message": "Credentials created",
-	})
+	toJSON(w, resp)
 }
 
 func (ms *Server) deleteCredential(w http.ResponseWriter, r *http.Request) {

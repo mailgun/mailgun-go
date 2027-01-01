@@ -162,10 +162,29 @@ func (ri *CredentialsIterator) fetch(ctx context.Context, skip, limit int) error
 	return ri.mg.c.getResponseFromJSON(ctx, r, &ri.CredentialsListResponse)
 }
 
+// CreateCredentialOptions are the optional parameters of CreateCredentialWithOptions.
+type CreateCredentialOptions struct {
+	// Password of the new credential. If empty, Mailgun generates one.
+	Password string
+}
+
 // CreateCredential attempts to create associate a new principle with your domain.
+// The password is required, use CreateCredentialWithOptions to let Mailgun generate one.
 func (mg *Client) CreateCredential(ctx context.Context, domain, login, password string) error {
-	if (login == "") || (password == "") {
+	if password == "" {
 		return ErrEmptyParam
+	}
+
+	_, err := mg.CreateCredentialWithOptions(ctx, domain, login, &CreateCredentialOptions{Password: password})
+	return err
+}
+
+// CreateCredentialWithOptions creates a credential for the domain. If no password is given,
+// Mailgun generates one and returns it in the Credentials field of the response.
+func (mg *Client) CreateCredentialWithOptions(ctx context.Context, domain, login string, opts *CreateCredentialOptions,
+) (mtypes.CreateCredentialResponse, error) {
+	if login == "" {
+		return mtypes.CreateCredentialResponse{}, ErrEmptyParam
 	}
 	r := newHTTPRequest(generateCredentialsUrl(mg, domain, ""))
 
@@ -173,9 +192,13 @@ func (mg *Client) CreateCredential(ctx context.Context, domain, login, password 
 	// https://documentation.mailgun.com/docs/inboxready/api-reference/optimize/mailgun/credentials/post-v3-domains--domain-name--credentials
 	p := newUrlEncodedPayload()
 	p.addValue("login", login)
-	p.addValue("password", password)
-	_, err := mg.c.makePostRequest(ctx, r, p)
-	return err
+	if opts != nil && opts.Password != "" {
+		p.addValue("password", opts.Password)
+	}
+
+	var resp mtypes.CreateCredentialResponse
+	err := mg.c.postResponseFromJSON(ctx, r, p, &resp)
+	return resp, err
 }
 
 // ChangeCredentialPassword attempts to alter the indicated credential's password.
