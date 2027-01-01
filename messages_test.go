@@ -472,6 +472,46 @@ func TestAddRecipientAndVariablesError(t *testing.T) {
 	require.EqualError(t, err, "recipient limit exceeded (max 1000)")
 }
 
+func TestAddTagLimit(t *testing.T) {
+	tags := func(n int) []string {
+		s := make([]string, n)
+		for i := range s {
+			s[i] = fmt.Sprintf("tag-%d", i)
+		}
+		return s
+	}
+
+	tests := map[string]struct {
+		existing int
+		add      int
+		wantErr  bool
+		wantLen  int
+	}{
+		"up to the limit in one call": {existing: 0, add: 10, wantLen: 10},
+		"over the limit in one call":  {existing: 0, add: 11, wantErr: true, wantLen: 0},
+		"up to the limit in total":    {existing: 7, add: 3, wantLen: 10},
+		"over the limit in total":     {existing: 9, add: 2, wantErr: true, wantLen: 9},
+		"one more at the limit":       {existing: 10, add: 1, wantErr: true, wantLen: 10},
+	}
+
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			m := mailgun.NewMessage(domain, fromUser, exampleSubject, exampleText)
+			if tc.existing > 0 {
+				require.NoError(t, m.AddTag(tags(tc.existing)...))
+			}
+
+			err := m.AddTag(tags(tc.add)...)
+			if tc.wantErr {
+				require.EqualError(t, err, "cannot add any new tags. Message tag limit (10) reached")
+			} else {
+				require.NoError(t, err)
+			}
+			assert.Len(t, m.Tags(), tc.wantLen)
+		})
+	}
+}
+
 func TestSendDomainError(t *testing.T) {
 	cases := []struct {
 		domain  string
