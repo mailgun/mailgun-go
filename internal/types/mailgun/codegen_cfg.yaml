@@ -9,8 +9,18 @@ compatibility:
   disable-required-readonly-as-pointer: true
 
 output-options:
+  include-tags:
+    - Credentials
+  # do not make container types (maps, slices) pointers, even if they are optional:
   prefer-skip-optional-pointer-on-container-types: true
+  # prefer-skip-optional-pointer: true # makes all `omitempty` fields to values instead of pointers
   name-normalizer: ToCamelCaseWithInitialisms
   additional-initialisms:
     - IDs
     - IPs
+    - ACID
+    - DMARC
+    - DKIM
+    - SPF
+    - BCL
+    - SCL
