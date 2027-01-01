@@ -450,7 +450,7 @@ func (*MimeMessage) SetAmpHTML(_ string) {}
 // AddTag attaches tags to the message.  Tags are useful for metrics gathering and event tracking purposes.
 // Refer to the Mailgun documentation for further details.
 func (m *CommonMessage) AddTag(tag ...string) error {
-	if len(m.Tags()) >= MaxNumberOfTags {
+	if len(m.Tags())+len(tag) > MaxNumberOfTags {
 		return fmt.Errorf("cannot add any new tags. Message tag limit (%d) reached", MaxNumberOfTags)
 	}
 
