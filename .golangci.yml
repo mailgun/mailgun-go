@@ -43,7 +43,6 @@ linters:
       blocked:
         - module: github.com/pkg/errors
           recommendations:
-            - github.com/mailgun/errors
             - errors
           reason: Deprecated at Mailgun
 
