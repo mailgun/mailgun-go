@@ -2,6 +2,7 @@ package mailgun
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 )
 
@@ -12,7 +13,14 @@ type Recipient struct {
 
 func (r Recipient) String() string {
 	if r.Name != "" {
-		return fmt.Sprintf("%s <%s>", r.Name, r.Email)
+		name := r.Name
+		// Display names containing specials (e.g. a comma) must be quoted:
+		// unquoted, Doe, John <john@example.com> parses as two recipients,
+		// while "Doe, John" <john@example.com> is one.
+		if strings.ContainsAny(name, `()<>[]:;@\",.`) {
+			name = strconv.Quote(name)
+		}
+		return fmt.Sprintf("%s <%s>", name, r.Email)
 	}
 	return r.Email
 }
@@ -30,13 +38,17 @@ func (r *Recipient) UnmarshalText(text []byte) error {
 		return nil
 	}
 
-	i := strings.Index(s, "<")
+	i := strings.LastIndex(s, "<")
 	// at least 1 char followed by a space
 	if i < 2 {
 		return fmt.Errorf("malformed recipient string '%s'", s)
 	}
+	name := strings.TrimSpace(s[:i])
+	if unquoted, err := strconv.Unquote(name); err == nil {
+		name = unquoted
+	}
 	*r = Recipient{
-		Name:  strings.TrimSpace(s[:i]),
+		Name:  name,
 		Email: s[i+1 : len(s)-1],
 	}
 
