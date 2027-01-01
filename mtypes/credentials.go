@@ -1,5 +1,9 @@
 package mtypes
 
+import (
+	"github.com/mailgun/mailgun-go/v5/internal/types/mailgun"
+)
+
 // A Credential structure describes a principle allowed to send or receive mail at the domain.
 type Credential struct {
 	CreatedAt      RFC2822Time `json:"created_at"`
@@ -11,13 +15,8 @@ type Credential struct {
 	DisabledReason string      `json:"disabled_reason,omitempty"`
 }
 
-type CreateCredentialResponse struct {
-	Message string `json:"message"`
-	// Note is set when Mailgun generated the password.
-	Note string `json:"note,omitempty"`
-	// Credentials maps the login to the password. It is set when Mailgun generated the password.
-	Credentials map[string]string `json:"credentials,omitempty"`
-}
+type CreateCredentialOptions = mailgun.POSTV3DomainsDomainNameCredentialsMultipartFormDataRequestBody
+type CreateCredentialResponse = mailgun.GithubComMailgunCerberusCredentialsCreateCredsResp
 
 type CredentialsListResponse struct {
 	// is -1 if Next() or First() have not been called

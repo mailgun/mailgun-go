@@ -150,7 +150,12 @@ func CreateCredential(domain, apiKey string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second*30)
 	defer cancel()
 
-	return mg.CreateCredential(ctx, domain, "alice@example.com", "secret")
+	password := "secret"
+	_, err := mg.CreateCredentialWithOptions(ctx, domain, mtypes.CreateCredentialOptions{
+		Login:    "alice@example.com",
+		Password: &password,
+	})
+	return err
 }
 
 func CreateDomain(domain, apiKey string) (mtypes.GetDomainResponse, error) {

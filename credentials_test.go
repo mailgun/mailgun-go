@@ -58,38 +58,52 @@ func TestCreateCredentialWithOptions(t *testing.T) {
 
 	// Mailgun generates the password.
 	carol := "carol@" + testDomain
-	resp, err := mg.CreateCredentialWithOptions(ctx, testDomain, carol, nil)
+	resp, err := mg.CreateCredentialWithOptions(ctx, testDomain, mtypes.CreateCredentialOptions{Login: carol})
 	require.NoError(t, err)
 	require.NotEmpty(t, resp.Message)
-	require.NotEmpty(t, resp.Note)
+	require.NotNil(t, resp.Note)
 	require.Len(t, resp.Credentials, 1)
 	require.NotEmpty(t, resp.Credentials[carol])
 
-	// The given password is used.
+	// The given password is used, and the mailbox in place of the login.
 	dave := "dave@" + testDomain
-	resp, err = mg.CreateCredentialWithOptions(ctx, testDomain, dave, &mailgun.CreateCredentialOptions{Password: "password"})
+	password := "password"
+	resp, err = mg.CreateCredentialWithOptions(ctx, testDomain, mtypes.CreateCredentialOptions{Mailbox: &dave, Password: &password})
 	require.NoError(t, err)
 	require.NotEmpty(t, resp.Message)
-	require.Empty(t, resp.Note)
+	require.Nil(t, resp.Note)
 	require.Empty(t, resp.Credentials)
 
-	_, err = mg.CreateCredentialWithOptions(ctx, testDomain, "", nil)
+	_, err = mg.CreateCredentialWithOptions(ctx, testDomain, mtypes.CreateCredentialOptions{})
 	require.ErrorIs(t, err, mailgun.ErrEmptyParam)
 	require.ErrorIs(t, mg.CreateCredential(ctx, testDomain, "erin@"+testDomain, ""), mailgun.ErrEmptyParam)
+	require.ErrorIs(t, mg.CreateCredential(ctx, testDomain, "", password), mailgun.ErrEmptyParam)
 
 	require.Equal(t, []string{"alice", "bob", carol, dave}, credentialLogins(t, mg))
 }
 
 func TestCreateCredentialRequest(t *testing.T) {
+	empty, password, mailbox, system, note := "", "secret", "bob", false, "store it"
+
 	for name, tt := range map[string]struct {
-		opts *mailgun.CreateCredentialOptions
+		opts mtypes.CreateCredentialOptions
 		want url.Values
 	}{
-		"no options":     {nil, url.Values{"login": {"alice"}}},
-		"empty password": {&mailgun.CreateCredentialOptions{}, url.Values{"login": {"alice"}}},
-		"password": {
-			&mailgun.CreateCredentialOptions{Password: "secret"},
-			url.Values{"login": {"alice"}, "password": {"secret"}},
+		"login only": {
+			mtypes.CreateCredentialOptions{Login: "alice"},
+			url.Values{"login": {"alice"}},
+		},
+		"empty password": {
+			mtypes.CreateCredentialOptions{Login: "alice", Password: &empty},
+			url.Values{"login": {"alice"}},
+		},
+		"mailbox only": {
+			mtypes.CreateCredentialOptions{Mailbox: &mailbox},
+			url.Values{"mailbox": {"bob"}},
+		},
+		"all fields": {
+			mtypes.CreateCredentialOptions{Login: "alice", Mailbox: &mailbox, Password: &password, System: &system},
+			url.Values{"login": {"alice"}, "mailbox": {"bob"}, "password": {"secret"}, "system": {"false"}},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -104,12 +118,12 @@ func TestCreateCredentialRequest(t *testing.T) {
 			mg := mailgun.NewMailgun(testKey)
 			require.NoError(t, mg.SetAPIBase(srv.URL))
 
-			resp, err := mg.CreateCredentialWithOptions(t.Context(), testDomain, "alice", tt.opts)
+			resp, err := mg.CreateCredentialWithOptions(t.Context(), testDomain, tt.opts)
 			require.NoError(t, err)
 			require.Equal(t, tt.want, got)
 			require.Equal(t, mtypes.CreateCredentialResponse{
 				Message:     "created",
-				Note:        "store it",
+				Note:        &note,
 				Credentials: map[string]string{"alice": "generated"},
 			}, resp)
 		})

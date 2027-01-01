@@ -81,6 +81,9 @@ func (ms *Server) createCredential(w http.ResponseWriter, r *http.Request) {
 	}
 
 	login := r.FormValue("login")
+	if login == "" {
+		login = r.FormValue("mailbox")
+	}
 	password := r.FormValue("password")
 
 	if len(login) == 0 {
@@ -92,7 +95,8 @@ func (ms *Server) createCredential(w http.ResponseWriter, r *http.Request) {
 	resp := mtypes.CreateCredentialResponse{Message: "Credentials created"}
 	if password == "" {
 		password = randomString(16, "pw")
-		resp.Note = "Store the generated password, it is not shown again"
+		note := "Store the generated password, it is not shown again"
+		resp.Note = &note
 		resp.Credentials = map[string]string{login: password}
 	}
 
