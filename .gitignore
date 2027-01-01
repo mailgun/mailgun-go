@@ -1,13 +1,16 @@
 /bin/
 /.env
 
+# IDEs
 .idea/
 .vscode/
 
+# MacOS files
 .DS_Store
 
+# OpenAPI specs
 /internal/types/inboxready/inboxready.yaml
-/internal/types/inboxready/openapi_3.0.yaml
-
 /internal/types/mailgun/mailgun.yaml
-/internal/types/mailgun/openapi_3.0.yaml
+
+# AI agents
+/AGENTS.local.md
