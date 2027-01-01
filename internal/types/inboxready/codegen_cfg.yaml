@@ -14,7 +14,9 @@ output-options:
     - Domains # Blocklist Monitoring
     - IP Blocklist Monitoring
     - Inbox Placement
+  # do not make container types (maps, slices) pointers, even if they are optional:
   prefer-skip-optional-pointer-on-container-types: true
+  # prefer-skip-optional-pointer: true # makes all `omitempty` fields to values instead of pointers
   name-normalizer: ToCamelCaseWithInitialisms
   additional-initialisms:
     - IDs
